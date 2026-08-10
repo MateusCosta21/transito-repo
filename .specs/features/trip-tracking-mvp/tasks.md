@@ -64,6 +64,8 @@ T22 → T23 → T24 → T25
 
 ### T1: Configure the monorepo and quality baseline
 
+**Status**: Complete (`build(workspace): configure monorepo quality baseline`)
+
 **What**: Create npm workspaces, strict shared TypeScript config, ESLint, Prettier, `.gitignore`, `.dockerignore` and `.env.example`.
 **Where**: root configuration files
 **Depends on**: None
