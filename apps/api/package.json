@@ -1,0 +1,17 @@
+{
+  "name": "@trip/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:unit": "vitest run test/unit",
+    "test:integration": "vitest run test/integration --passWithNoTests",
+    "test:all": "npm run test:unit && npm run test:integration"
+  },
+  "dependencies": {
+    "@trip/shared": "0.1.0"
+  },
+  "devDependencies": {
+    "vitest": "3.2.4"
+  }
+}

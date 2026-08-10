@@ -79,6 +79,8 @@ T22 → T23 → T24 → T25
 
 ### T2: Define shared API contracts and runtime schemas
 
+**Status**: Complete (`feat(shared): add validated trip contracts`)
+
 **What**: Add trip/location DTOs, units, enums, pagination and Zod request/response schemas without `any`.
 **Where**: `packages/shared/src/`
 **Depends on**: T1
