@@ -259,6 +259,8 @@ T22 → T23 → T24 → T25
 
 ### T14: Add transactional trip finalization
 
+**Status**: Complete (`feat(api): finalize trips transactionally`)
+
 **What**: Implement locked/idempotent finish operation calculating metrics/stops/summary and persisting one final result.
 **Where**: `apps/api/src/application/trips/finish-trip.ts`, corresponding route
 **Depends on**: T13

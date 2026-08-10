@@ -3,12 +3,14 @@ import type { FastifyInstance } from 'fastify';
 
 import { GetActiveTripService, StartTripService, TripOperationError } from '../../application/trips/start-trip.js';
 import { RecordLocationsService } from '../../application/trips/record-locations.js';
+import { FinishTripService } from '../../application/trips/finish-trip.js';
 import type { TripRepository } from '../../application/trips/trip-repository.js';
 
 export function registerTripRoutes(app: FastifyInstance, repository: TripRepository): void {
   const startTrip = new StartTripService(repository);
   const getActiveTrip = new GetActiveTripService(repository);
   const recordLocations = new RecordLocationsService(repository);
+  const finishTrip = new FinishTripService(repository);
 
   app.post('/api/v1/trips', async (request, reply) => {
     const parsed = startTripRequestSchema.safeParse(request.body);
@@ -37,5 +39,9 @@ export function registerTripRoutes(app: FastifyInstance, repository: TripReposit
       request.log.info({ tripId: request.params.id, clientPointId, event: 'location_rejected', reason: 'IMPLAUSIBLE_SPEED' }, 'location rejected');
     }
     return reply.status(200).send(result);
+  });
+
+  app.post<{ Params: { id: string } }>('/api/v1/trips/:id/finish', async (request, reply) => {
+    return reply.status(200).send(await finishTrip.execute(request.params.id));
   });
 }
