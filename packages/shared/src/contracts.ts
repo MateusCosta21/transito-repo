@@ -171,4 +171,7 @@ export type TripMetrics = z.infer<typeof tripMetricsSchema>;
 export type TripStop = z.infer<typeof tripStopSchema>;
 export type TripSnapshot = z.infer<typeof tripSnapshotSchema>;
 export type TripDetail = z.infer<typeof tripDetailSchema>;
+export type TripHistoryItem = z.infer<typeof tripHistoryItemSchema>;
+export type TripHistoryResponse = z.infer<typeof tripHistoryResponseSchema>;
+export type RecordLocationsResponse = z.infer<typeof recordLocationsResponseSchema>;
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;

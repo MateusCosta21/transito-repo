@@ -289,6 +289,8 @@ T22 → T23 → T24 → T25
 
 ### T16: Implement the typed web API client
 
+**Status**: Complete (`feat(web): add typed trip API client`)
+
 **What**: Add fetch wrapper, shared-schema parsing, stable errors and TanStack Query hooks for every trip operation.
 **Where**: `apps/web/src/infrastructure/api/`, `apps/web/src/features/trips/queries.ts`
 **Depends on**: T15

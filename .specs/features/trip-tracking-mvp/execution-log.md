@@ -1,5 +1,16 @@
 # Execution Log
 
+## T16 — Implement the typed web API client
+
+- Assumptions: the browser reaches the API through same-origin `/api` in containers and `VITE_API_URL` in development; `204` means no active trip; invalid server payloads are dependency failures, never trusted data.
+- Files: web API client/query modules and tests, query provider entry, web dependencies/lockfile, shared exported inferred response types, task/spec metadata and this log.
+- Success: exact request bodies and parsed responses, `204 -> null`, abort propagation, stable API envelopes and mutation cache invalidation are covered by unit tests.
+- Gate: Quick Web (`npm run test:unit -w @trip/web`) with strict web check.
+- Gate result: shared build, 23/23 web tests and strict web check passed; `npm audit` remains 0 vulnerabilities.
+- Sufficiency evidence: exact start response/body at `trip-api-client.test.ts:43-47`; `204 -> null` at `:52`; abort signal and error at `:59-60`; complete stable envelope at `:68-70`; malformed success rejection at `:77`; all three invalidation keys at `queries.test.tsx:29-31`.
+- Necessity evidence: every assertion maps to T16 done-when/TRIP-01/04/07/10/14; no HTTP-library behavior or speculative case is tested.
+- Adequacy verdict: sufficient, non-shallow, necessary and matrix-conformant; returned fields and cache state operations are asserted explicitly.
+
 ## Cross-cutting security remediation
 
 - Trigger: the T5/T6 Docker build audit reported vulnerable direct versions of Fastify, React Router and Vitest.
