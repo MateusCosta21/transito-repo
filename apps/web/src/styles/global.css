@@ -299,6 +299,18 @@
   .trip-status-strip strong { color: var(--text); }
   .notice { padding: var(--space-md); background: var(--sand-100); color: var(--text-muted); }
   .finish-button { min-height: 3.5rem; border: 1px solid var(--text); background: transparent; color: var(--text); font-weight: 750; cursor: pointer; }
+  .trip-list { display: grid; gap: 0; }
+  .trip-card { display: grid; gap: var(--space-lg); padding: var(--space-xl) 0; border-top: 1px solid var(--sand-300); animation: page-enter 480ms var(--ease-out) both; animation-delay: calc(var(--i) * 45ms); }
+  .trip-card h2 { margin-top: var(--space-xs); }
+  .trip-card p:not(.trip-date) { color: var(--text-muted); }
+  .trip-date { color: var(--accent); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .trip-card dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-md); margin: 0; }
+  .trip-card dt { color: var(--text-muted); font-size: 0.75rem; }
+  .trip-card dd { margin: 0; font-weight: 750; }
+  .trip-open { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--accent); font-weight: 750; }
+  .empty-state { display: grid; gap: var(--space-md); max-width: 38rem; padding-top: var(--space-xl); border-top: 1px solid var(--sand-300); }
+  .empty-state > p:not(.eyebrow) { color: var(--text-muted); }
+  .secondary-button { width: fit-content; min-height: 44px; padding: var(--space-sm) var(--space-lg); border: 1px solid var(--text); background: transparent; color: var(--text); font-weight: 750; cursor: pointer; }
   .bottom-navigation {
     position: fixed;
     z-index: 10;
@@ -396,6 +408,7 @@
     .active-trip-page .page-intro, .active-trip-page .live-readout, .active-trip-page .trip-status-strip,
     .active-trip-page .notice, .active-trip-page .error-message, .active-trip-page .finish-button { grid-column: 1; }
     .active-trip-page .trip-map { grid-column: 2; grid-row: 1 / span 6; }
+    .trip-card { grid-template-columns: minmax(16rem, 1fr) minmax(18rem, 0.7fr) 10rem; align-items: center; }
   }
   @media (prefers-reduced-motion: reduce) {
     *,

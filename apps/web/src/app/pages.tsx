@@ -4,18 +4,7 @@ import { PageIntro } from '../components/PageIntro.js';
 export { HomePage } from '../pages/HomePage.js';
 export { StartTripPage } from '../pages/StartTripPage.js';
 export { ActiveTripPage } from '../pages/ActiveTripPage.js';
-
-export function TripsPage() {
-  return (
-    <div className="page">
-      <PageIntro
-        eyebrow="Caderno de bordo"
-        title="Minhas viagens"
-        description="Seus percursos finalizados serão organizados do mais recente ao mais antigo."
-      />
-    </div>
-  );
-}
+export { TripsPage } from '../pages/TripsPage.js';
 
 export function TripDetailPage() {
   const { id } = useParams();

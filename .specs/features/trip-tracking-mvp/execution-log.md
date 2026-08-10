@@ -1,5 +1,16 @@
 # Execution Log
 
+## T20 — Build trip history
+
+- Assumptions: API order is authoritative newest-first; pagination appends opaque-cursor pages; origin/destination coordinate fallbacks are factual and localized.
+- Files: Trips page/test, page barrel, history CSS, task/spec metadata and this log.
+- Success: exact ordered card fields and navigation, teaching empty action, visible loading, retry recovery and pagination are component-tested.
+- Gate: Quick Web with strict web check.
+- Gate result: 44/44 web tests and strict check passed.
+- Sufficiency evidence: newest-first order, all card values and navigation at `TripsPage.test.tsx:21-23`; teaching empty state/action at `:28-29`; exact loading status at `:33`; retry recovery and request count at `:38-39`; cursor/limit/signal pagination at `:44-45`.
+- Necessity evidence: all five tests map to T20/TRIP-10 populated, empty, loading, failure and pagination criteria.
+- Adequacy verdict: sufficient, non-shallow, necessary and component-matrix conformant; cards are flat, touch-safe journal rows with visible focus inherited from the shell.
+
 ## T19 — Build the active trip experience and live map
 
 - Assumptions: accepted server snapshots remain authoritative; every watched sample is durably queued before flush; after acknowledgement the active snapshot is re-read; Leaflet tile failure never removes textual metrics.

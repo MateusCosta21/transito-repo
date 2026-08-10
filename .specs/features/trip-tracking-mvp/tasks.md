@@ -349,6 +349,8 @@ T22 → T23 → T24 → T25
 
 ### T20: Build trip history
 
+**Status**: Complete (`feat(web): add trip history experience`)
+
 **What**: Implement ordered trip list cards, pagination/refresh and teaching empty/error states.
 **Where**: `apps/web/src/pages/TripsPage.tsx`
 **Depends on**: T19
