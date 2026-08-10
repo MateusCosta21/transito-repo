@@ -1,5 +1,16 @@
 # Execution Log
 
+## T17 — Implement the durable point queue
+
+- Assumptions: accepted and explicitly rejected point IDs are both server acknowledgements; network/5xx errors preserve the full batch for later retry; `409` pauses that trip until the UI resolves its state.
+- Files: durable queue module/test, fake IndexedDB test dependency/lockfile, task/spec metadata and this log.
+- Success: persistence across instances, chronological batching, acknowledgement-only deletion, idempotent enqueue/retry and conflict pause are asserted against a real IndexedDB API implementation.
+- Gate: Quick Web with strict web check.
+- Gate result: 27/27 web tests and strict check passed; audit remains 0 vulnerabilities.
+- Sufficiency evidence: persistence/idempotent enqueue at `local-point-queue.test.ts:28-34`; chronological exact batch, union acknowledgement and sole pending record at `:43-47`; identical retry payload at `:58-59`; conflict result plus retained point at `:66-67`.
+- Necessity evidence: all queue assertions map directly to TRIP-02/03 and T17's offline, partial acknowledgement, retry and conflict cases.
+- Adequacy verdict: sufficient, non-shallow, necessary and matrix-conformant; real IndexedDB semantics are exercised and output plus durable state are asserted.
+
 ## T16 — Implement the typed web API client
 
 - Assumptions: the browser reaches the API through same-origin `/api` in containers and `VITE_API_URL` in development; `204` means no active trip; invalid server payloads are dependency failures, never trusted data.

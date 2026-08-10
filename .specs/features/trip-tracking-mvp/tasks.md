@@ -304,6 +304,8 @@ T22 → T23 → T24 → T25
 
 ### T17: Implement the durable point queue
 
+**Status**: Complete (`feat(web): queue GPS points for reliable sync`)
+
 **What**: Add IndexedDB-backed ordered queue, batching, retry policy and acknowledgement handling.
 **Where**: `apps/web/src/features/trips/local-point-queue.ts`
 **Depends on**: T16
