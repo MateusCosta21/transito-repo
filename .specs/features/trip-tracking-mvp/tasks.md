@@ -184,6 +184,8 @@ T22 → T23 → T24 → T25
 
 ### T9: Implement radius-duration stop detection
 
+**Status**: Complete (`feat(trips): detect configurable trip stops`)
+
 **What**: Add `StopDetector` and configurable `RadiusDurationStopDetector`.
 **Where**: `apps/api/src/domain/trips/stop-detector.ts`
 **Depends on**: T8

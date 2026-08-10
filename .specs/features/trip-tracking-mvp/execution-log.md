@@ -84,3 +84,14 @@
 - Sufficiency evidence: empty/single exact zeros → `apps/api/test/unit/trip-metrics.test.ts:27-28` — `expect(...metrics).toEqual(zero)`; exact movement metrics → lines 44-50, including `expect(...distanceMeters).toBeCloseTo(111.195, 3)` and every duration/speed/count; missing-speed fallback → line 58 — `expect(...maximumSpeedMps).toBeCloseTo(5.56, 2)`; low-accuracy/outlier rejection and finite non-negative output → lines 76-84 — exact accepted/rejected arrays, zero distance and finite/non-negative conjunction.
 - Necessity evidence: lines 27-28 map to the sparse-point edge case; lines 44-50 map to TRIP-06 metric formulas; line 58 maps to the missing GPS-speed rule; lines 76-84 map to configured accuracy/outlier rejection and the T8 finite-value criterion. No assertion exceeds TRIP-06/T8.
 - Adequacy verdict: sufficient, non-shallow, necessary and matrix-conformant; all payload fields required by the fixture are asserted by value and no project-local test guideline exists.
+
+## T9 — Implement radius-duration stop detection
+
+- Assumptions: explicit speed above 1.5 m/s breaks a candidate; absent speed uses derived speed; the configured small-radius center is the incremental arithmetic mean of latitude/longitude.
+- Files: `apps/api/src/domain/trips/stop-detector.ts`, `apps/api/test/unit/stop-detector.test.ts`, task/spec metadata, this execution log.
+- Success: exact fixtures prove 40 seconds is not a stop, 3 minutes is, radius/speed break candidates, and multiple stops retain chronological sequence, exact durations and expected centers.
+- Gate: Quick API (`docker compose run --rm api npm run test:unit`).
+- Gate result: 23/23 API unit tests passed across three files; API TypeScript/ESLint check passed.
+- Sufficiency evidence: short stop rejection → `apps/api/test/unit/stop-detector.test.ts:24` — exact `toEqual([])`; three-minute stop fields/center → lines 28-37 — exact full-object equality; radius and speed breaks → lines 41-42 — exact empty arrays; ordered multiple stops/durations/centers/bounds → lines 53-61 — three exact value assertions.
+- Necessity evidence: line 24 maps to TRIP-05 AC2; lines 28-37 map to AC1; lines 41-42 map to T9 candidate-break rules; lines 53-61 map to ordered multiple-stop done-when. Every assertion is bounded by T9/TRIP-05.
+- Adequacy verdict: sufficient, non-shallow, necessary and matrix-conformant; complete stop payload values are asserted, with no project-local test guideline.
