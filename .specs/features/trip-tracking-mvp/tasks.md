@@ -109,6 +109,8 @@ T22 → T23 → T24 → T25
 
 ### T4: Build the Docker Compose environment
 
+**Status**: Complete (`build(docker): add healthy non-root application stack`)
+
 **What**: Add non-root multi-stage API/web images, PostGIS/e2e services, healthchecks, migration job and verified host ports.
 **Where**: `docker-compose.yml`, `apps/*/Dockerfile`, web server config
 **Depends on**: T3

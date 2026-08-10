@@ -30,3 +30,13 @@
 - Sufficiency evidence: repeatability → `apps/api/test/integration/migrations.test.ts:23` — `expect(...count).toBe(1)`; geography Point/4326 → line 34 — `expect(...).toEqual({ type: 'Point', srid: 4326 })`; one active trip → line 49 — `rejects.toMatchObject({ code: '23505' })`; idempotency uniqueness/no extra row → lines 67/72 — unique violation plus `expect(...count).toBe(1)`.
 - Necessity evidence: line 23 maps to clean/repeated migration; line 34 maps to geography storage; line 49 maps to unique active-trip constraint; lines 67/72 map to `clientPointId` idempotency. All are explicitly required by T3/TRIP-02/05/06/12.
 - Adequacy verdict: sufficient, non-shallow, necessary, and integration-real; no speculative assertions or project-local testing guideline.
+
+## T4 — Build the Docker Compose environment
+
+- Assumptions: Node 20 Alpine and PostGIS 16/3.4 are the runtime baselines; Nginx unprivileged listens on 8080; Compose requires a caller-provided database password and only the database persists data.
+- Files: `docker-compose.yml`, `apps/api/Dockerfile`, `apps/web/Dockerfile`, `apps/web/nginx.conf`, `apps/web/static/index.html`, API migration script path, task metadata.
+- Success: Compose config resolves with the documented ports; images build; runtime users are non-root; db/migration/web health wiring is valid.
+- Gate: Build. API startup health is deferred to T5 because its server is created by the next approved task; this sequencing limitation is recorded as `SPEC_DEVIATION` and rechecked in T5.
+- Gate result: Compose config parsed; API/migration/web images built; API image reports user `node`, web image user `101`; API/shared checks passed.
+- `SPEC_DEVIATION`: the T4 healthcheck declarations and dependency conditions are present, but the API process cannot become healthy until T5 adds `server.ts`. Reason: the approved dependency chain defines T5 after T4. The complete live stack gate is mandatory in T5.
+- Adequacy: no tests are specified for infrastructure. Direct evidence covers image build, Compose validation and non-root users; database/API/web health wiring is declarative and startup evidence is deferred explicitly. No out-of-spec tests exist.

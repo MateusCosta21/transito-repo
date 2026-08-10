@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.json --noEmit && eslint src test",
-    "migrate": "npm run build && node dist/infrastructure/database/migrate.js",
+    "migrate": "npm run build && node dist/src/infrastructure/database/migrate.js",
     "test:unit": "vitest run test/unit",
     "test:integration": "vitest run test/integration --passWithNoTests",
     "test:all": "npm run test:unit && npm run test:integration"
