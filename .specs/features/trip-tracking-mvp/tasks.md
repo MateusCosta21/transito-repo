@@ -1,0 +1,464 @@
+# MVP de Registro de Viagens — Tasks
+
+## Execution Protocol (MANDATORY -- do not skip)
+
+Implement these tasks with the `tlc-spec-driven` skill: **activate it by name and follow its Execute flow and Critical Rules.** Do not search for skill files by filesystem path. The skill is the source of truth for the full flow (per-task cycle, sub-agent delegation, adequacy review, Verifier, discrimination sensor).
+
+**If the skill cannot be activated, STOP and tell the user — do not proceed without it.**
+
+**Design**: `.specs/features/trip-tracking-mvp/design.md`
+**Status**: In Progress — task matrix, tools and sequential delegation approved on 2026-08-10
+
+## Test Coverage Matrix
+
+> Generated from codebase, project guidelines, and spec — confirm before Execute. Guidelines found: none — strong defaults applied; the repository began empty.
+
+| Code Layer | Required Test Type | Coverage Expectation | Location Pattern | Run Command |
+| --- | --- | --- | --- | --- |
+| Domain metrics/stops/summary | unit | All branches; 1:1 to TRIP-05/06/08 and every domain edge case | `apps/api/test/unit/**/*.test.ts` | `docker compose run --rm api npm run test:unit` |
+| Application services/controllers | integration | Every route: happy path, validation, state conflict, idempotency and dependency error | `apps/api/test/integration/**/*.test.ts` | `docker compose run --rm api npm run test:integration` |
+| PostgreSQL repository/migrations | integration | Key insert/read/lock/query/index paths and constraint failures against PostGIS | `apps/api/test/integration/**/*.test.ts` | `docker compose run --rm api npm run test:integration` |
+| React components/hooks/providers | unit/component | User-visible states, permission/network errors and payload values | `apps/web/src/**/*.test.ts?(x)` | `docker compose run --rm web npm run test:unit` |
+| Full mobile flow | e2e | Start → GPS points → active metrics → finish → history/detail, plus denied GPS and offline retry | `tests/browser/**/*.spec.ts` | `docker compose run --rm e2e npm run test:e2e` |
+| Config/schema/entity/CSS/Docker/docs | none | Build/schema/health/manual inspection gate only | — | build gate only |
+
+## Gate Check Commands
+
+> Generated for the approved Docker-only workflow — confirm before Execute.
+
+| Gate Level | When to Use | Command |
+| --- | --- | --- |
+| Quick API | Domain or API unit work | `docker compose run --rm api npm run test:unit` |
+| Quick Web | React/provider unit work | `docker compose run --rm web npm run test:unit` |
+| Full API | Repository/routes | `docker compose run --rm api npm run test:all` |
+| Full Browser | User-facing integrated flow | `docker compose run --rm e2e npm run test:e2e` |
+| Build | Phase completion/config | `docker compose build`; then `docker compose run --rm api npm run check`; then `docker compose run --rm web npm run check` |
+
+## Execution Plan
+
+### Phase 1: Foundation
+
+```text
+T1 → T2 → T3 → T4 → T5 → T6 → T7
+```
+
+### Phase 2: Trip backend
+
+```text
+T7 → T8 → T9 → T10 → T11 → T12 → T13 → T14 → T15
+```
+
+### Phase 3: Mobile-first web
+
+```text
+T15 → T16 → T17 → T18 → T19 → T20 → T21 → T22
+```
+
+### Phase 4: Native readiness and handoff
+
+```text
+T22 → T23 → T24 → T25
+```
+
+## Task Breakdown
+
+### T1: Configure the monorepo and quality baseline
+
+**What**: Create npm workspaces, strict shared TypeScript config, ESLint, Prettier, `.gitignore`, `.dockerignore` and `.env.example`.
+**Where**: root configuration files
+**Depends on**: None
+**Reuses**: approved design
+**Requirement**: TRIP-12, TRIP-14
+**Tools**: local filesystem; skills `tlc-spec-driven`
+**Done when**: workspace scripts are deterministic; secrets/builds/modules are ignored; env names and units are documented; config parses successfully.
+**Tests**: none (configuration layer)
+**Gate**: Build (configuration syntax until images exist)
+**Commit**: `build(workspace): configure monorepo quality baseline`
+
+### T2: Define shared API contracts and runtime schemas
+
+**What**: Add trip/location DTOs, units, enums, pagination and Zod request/response schemas without `any`.
+**Where**: `packages/shared/src/`
+**Depends on**: T1
+**Reuses**: spec fields/error envelope
+**Requirement**: TRIP-01, TRIP-02, TRIP-14
+**Tools**: local filesystem; skill `tlc-spec-driven`
+**Done when**: schemas reject coordinate/timestamp/batch bounds and export inferred strict types; package typecheck passes.
+**Tests**: unit, covering valid payload and each listed invalid boundary
+**Gate**: Quick API
+**Commit**: `feat(shared): add validated trip contracts`
+
+### T3: Create the PostGIS schema and migrations
+
+**What**: Add extension, tables, constraints, indexes and demo-user seed migration plus a migration runner.
+**Where**: `infra/database/migrations/`, `apps/api/src/infrastructure/database/migrate.ts`
+**Depends on**: T2
+**Reuses**: database model in design
+**Requirement**: TRIP-02, TRIP-05, TRIP-06, TRIP-12
+**Tools**: local filesystem, Docker; skill `tlc-spec-driven`
+**Done when**: clean database migrates once/repeatedly; geography columns and unique active-trip/idempotency constraints exist.
+**Tests**: integration for migration repeatability and database constraints
+**Gate**: Full API
+**Commit**: `feat(database): add PostGIS trip schema`
+
+### T4: Build the Docker Compose environment
+
+**What**: Add non-root multi-stage API/web images, PostGIS/e2e services, healthchecks, migration job and verified host ports.
+**Where**: `docker-compose.yml`, `apps/*/Dockerfile`, web server config
+**Depends on**: T3
+**Reuses**: T1 env contract and AD-004
+**Requirement**: TRIP-12
+**Tools**: Docker/local filesystem; skill `tlc-spec-driven`
+**Done when**: images build; configured users are non-root; db/API/web healthchecks pass on `5432/3000/4310`; only database has persistent volume.
+**Tests**: none (infrastructure)
+**Gate**: Build
+**Commit**: `build(docker): add healthy non-root application stack`
+
+### T5: Bootstrap the Fastify API
+
+**What**: Create config validation, Pino redaction, CORS/helmet/rate-limit, error envelope and live/ready health routes.
+**Where**: `apps/api/src/`
+**Depends on**: T4
+**Reuses**: shared error contracts and database pool
+**Requirement**: TRIP-12, TRIP-14
+**Tools**: local filesystem, Docker; skill `tlc-spec-driven`
+**Done when**: invalid env fails fast; health semantics match spec; validation errors expose stable codes/request IDs and logs redact secrets.
+**Tests**: integration for health success/failure, validation envelope and rate limiting
+**Gate**: Full API
+**Commit**: `feat(api): bootstrap secure Fastify runtime`
+
+### T6: Bootstrap the React app and road-journal design system
+
+**What**: Create Vite/React shell, routes, semantic tokens, typography, safe areas, accessible navigation and responsive layout primitives.
+**Where**: `apps/web/src/app/`, `apps/web/src/styles/`, entry files
+**Depends on**: T5
+**Reuses**: shared contracts and visual direction
+**Requirement**: TRIP-04, TRIP-10, TRIP-15
+**Tools**: local filesystem; skills `tlc-spec-driven`, `frontend-design`
+**Done when**: all main routes render; 320px and desktop layouts remain usable; theme tokens, focus, reduced motion and 44px targets are present.
+**Tests**: component tests for routing/navigation and accessibility-visible states
+**Gate**: Build
+**Commit**: `feat(web): add mobile road-journal application shell`
+
+### T7: Implement platform location providers
+
+**What**: Add `LocationProvider`, `WebLocationProvider`, `CapacitorLocationProvider`, platform selector and typed errors.
+**Where**: `apps/web/src/infrastructure/location/`
+**Depends on**: T6
+**Reuses**: shared `LocationSample`
+**Requirement**: TRIP-01, TRIP-13
+**Tools**: local filesystem; skills `tlc-spec-driven`
+**Done when**: web uses foreground watch and cleans it up; native selects Capacitor; denial/unavailable/timeout map to stable errors; no web background simulation exists.
+**Tests**: unit for selection, sample mapping, watch cleanup and all errors
+**Gate**: Build
+**Commit**: `feat(location): add web and Capacitor providers`
+
+### T8: Implement GPS filtering and trip metrics
+
+**What**: Add pure validation/filtering, Haversine distance and duration/speed calculation.
+**Where**: `apps/api/src/domain/trips/trip-metrics.ts`
+**Depends on**: T7
+**Reuses**: shared units/config
+**Requirement**: TRIP-06
+**Tools**: local filesystem; skill `tlc-spec-driven`
+**Done when**: exact fixture outcomes cover empty/single/moving/missing-speed/outlier/low-accuracy paths and all values are finite/non-negative.
+**Tests**: unit, all branches and domain edge cases
+**Gate**: Quick API
+**Commit**: `feat(trips): calculate GPS-derived metrics`
+
+### T9: Implement radius-duration stop detection
+
+**What**: Add `StopDetector` and configurable `RadiusDurationStopDetector`.
+**Where**: `apps/api/src/domain/trips/stop-detector.ts`
+**Depends on**: T8
+**Reuses**: domain distance function
+**Requirement**: TRIP-05
+**Tools**: local filesystem; skill `tlc-spec-driven`
+**Done when**: fixtures prove 40 seconds is not a stop, 3 minutes is, radius/speed break candidates, multiple stops are ordered and center/durations match expected values.
+**Tests**: unit, all branches and listed edge cases
+**Gate**: Quick API
+**Commit**: `feat(trips): detect configurable trip stops`
+
+### T10: Implement deterministic summary generation
+
+**What**: Add `TripSummaryGenerator` contract and localized deterministic implementation.
+**Where**: `apps/api/src/application/trips/trip-summary-generator.ts`
+**Depends on**: T9
+**Reuses**: calculated result types
+**Requirement**: TRIP-08
+**Tools**: local filesystem; skill `tlc-spec-driven`
+**Done when**: summary includes each available fact, omits unavailable labels/speeds/altitude and never accepts raw uncalculated points.
+**Tests**: unit for complete, partial and zero-distance summaries
+**Gate**: Quick API
+**Commit**: `feat(trips): generate factual trip summaries`
+
+### T11: Implement the PostgreSQL trip repository
+
+**What**: Implement parameterized create/read/insert/lock/finalize/list operations and spatial row mapping.
+**Where**: `apps/api/src/application/trips/trip-repository.ts`, `apps/api/src/infrastructure/repositories/postgres-trip-repository.ts`
+**Depends on**: T10
+**Reuses**: pool and migrations
+**Requirement**: TRIP-02, TRIP-07, TRIP-10, TRIP-14
+**Tools**: local filesystem, Docker/PostGIS; skill `tlc-spec-driven`
+**Done when**: tests prove constraints, ordered points, retry deduplication, transaction rollback, paginated history and detail mapping.
+**Tests**: integration against PostGIS, key paths and errors
+**Gate**: Full API
+**Commit**: `feat(trips): persist trips in PostGIS`
+
+### T12: Add start and active-trip operations
+
+**What**: Implement start transaction and active-trip query through service/controller/routes.
+**Where**: `apps/api/src/application/trips/start-trip.ts`, corresponding HTTP trip routes
+**Depends on**: T11
+**Reuses**: shared schemas/repository/error envelope
+**Requirement**: TRIP-01, TRIP-07
+**Tools**: local filesystem, Docker; skill `tlc-spec-driven`
+**Done when**: start atomically saves first real point; second/concurrent start yields `409`; invalid/denied-equivalent payload yields `400`; active returns `200` or `204` exactly.
+**Tests**: integration for every route happy/edge/error path
+**Gate**: Full API
+**Commit**: `feat(api): add trip start and active routes`
+
+### T13: Add idempotent location ingestion
+
+**What**: Implement ordered batch ingestion with validation, deduplication and snapshot response.
+**Where**: `apps/api/src/application/trips/record-locations.ts`, corresponding route
+**Depends on**: T12
+**Reuses**: repository/shared schemas/metrics
+**Requirement**: TRIP-02, TRIP-03, TRIP-04
+**Tools**: local filesystem, Docker; skill `tlc-spec-driven`
+**Done when**: accepted/rejected IDs and snapshot values are asserted; replay is no-op success; divergent duplicate/out-of-order/inactive/oversized cases return specified status without mutation.
+**Tests**: integration for happy, edge and every documented error path
+**Gate**: Full API
+**Commit**: `feat(api): ingest trip locations idempotently`
+
+### T14: Add transactional trip finalization
+
+**What**: Implement locked/idempotent finish operation calculating metrics/stops/summary and persisting one final result.
+**Where**: `apps/api/src/application/trips/finish-trip.ts`, corresponding route
+**Depends on**: T13
+**Reuses**: T8–T11
+**Requirement**: TRIP-05, TRIP-06, TRIP-07, TRIP-08
+**Tools**: local filesystem, Docker; skill `tlc-spec-driven`
+**Done when**: exact fixture metrics persist; repeat returns identical result; rollback leaves ACTIVE on failure; inactive/missing trip errors are stable.
+**Tests**: integration for happy, idempotent, rollback, sparse and conflict cases
+**Gate**: Full API
+**Commit**: `feat(api): finalize trips transactionally`
+
+### T15: Add trip history and detail endpoints
+
+**What**: Implement paginated list and complete detail controllers/routes.
+**Where**: `apps/api/src/application/trips/read-trips.ts`, corresponding routes
+**Depends on**: T14
+**Reuses**: repository/shared response schemas
+**Requirement**: TRIP-09, TRIP-10
+**Tools**: local filesystem, Docker; skill `tlc-spec-driven`
+**Done when**: history ordering/pagination/card fields and detail points/stops/summary/timeline source values are asserted; missing ID is `404`; invalid cursor is `400`.
+**Tests**: integration for every route happy/empty/edge/error path
+**Gate**: Build
+**Commit**: `feat(api): expose trip history and details`
+
+### T16: Implement the typed web API client
+
+**What**: Add fetch wrapper, shared-schema parsing, stable errors and TanStack Query hooks for every trip operation.
+**Where**: `apps/web/src/infrastructure/api/`, `apps/web/src/features/trips/queries.ts`
+**Depends on**: T15
+**Reuses**: `@trip/shared`
+**Requirement**: TRIP-01, TRIP-04, TRIP-07, TRIP-10, TRIP-14
+**Tools**: local filesystem; skill `tlc-spec-driven`
+**Done when**: payload values, response parsing, `204`, abort and error envelope handling are asserted; cache invalidation matches mutations.
+**Tests**: unit with HTTP boundary mocks
+**Gate**: Quick Web
+**Commit**: `feat(web): add typed trip API client`
+
+### T17: Implement the durable point queue
+
+**What**: Add IndexedDB-backed ordered queue, batching, retry policy and acknowledgement handling.
+**Where**: `apps/web/src/features/trips/local-point-queue.ts`
+**Depends on**: T16
+**Reuses**: `clientPointId` and ingestion client
+**Requirement**: TRIP-02, TRIP-03
+**Tools**: local filesystem; skill `tlc-spec-driven`
+**Done when**: offline points survive re-instantiation; flush preserves order, removes only acknowledged IDs, does not duplicate on retry and pauses on state conflict.
+**Tests**: unit for success, offline, partial ack, retry and conflict
+**Gate**: Quick Web
+**Commit**: `feat(web): queue GPS points for reliable sync`
+
+### T18: Build Home and start-trip flow
+
+**What**: Implement greeting, last trip, destination input, start permission/loading/error states and Waze destination model.
+**Where**: `apps/web/src/pages/HomePage.tsx`, `StartTripPage.tsx`, supporting styles/components
+**Depends on**: T17
+**Reuses**: app shell/design primitives
+**Requirement**: TRIP-01, TRIP-10, TRIP-11
+**Tools**: local filesystem; skills `tlc-spec-driven`, `frontend-design`
+**Done when**: start CTA obtains real initial sample before API call; denial creates no trip; destination coordinates are validated; active trip redirects clearly.
+**Tests**: component tests for happy/loading/denied/network/active states with exact payload assertions
+**Gate**: Quick Web
+**Commit**: `feat(web): add home and trip start flow`
+
+### T19: Build the active trip experience and live map
+
+**What**: Implement tracking lifecycle, metric display, real-point Leaflet polyline, connectivity/background notice and finish action.
+**Where**: `apps/web/src/pages/ActiveTripPage.tsx`, `apps/web/src/components/TripMap.tsx`
+**Depends on**: T18
+**Reuses**: provider, queue and query hooks
+**Requirement**: TRIP-03, TRIP-04, TRIP-13
+**Tools**: local filesystem; skills `tlc-spec-driven`, `frontend-design`
+**Done when**: UI values update from accepted snapshots; map uses only accepted coordinates; watch stops on finish/unmount; offline/pending/map-failure/web-background states are accessible.
+**Tests**: component tests for lifecycle, values, cleanup and every visible failure state
+**Gate**: Quick Web
+**Commit**: `feat(web): show active trip and real GPS path`
+
+### T20: Build trip history
+
+**What**: Implement ordered trip list cards, pagination/refresh and teaching empty/error states.
+**Where**: `apps/web/src/pages/TripsPage.tsx`
+**Depends on**: T19
+**Reuses**: design primitives and formatting utilities
+**Requirement**: TRIP-10
+**Tools**: local filesystem; skills `tlc-spec-driven`, `frontend-design`
+**Done when**: card fields/order/navigation are asserted; empty state starts a trip; retry recovers errors; touch/focus behavior is usable.
+**Tests**: component tests for populated/empty/loading/error/pagination states
+**Gate**: Quick Web
+**Commit**: `feat(web): add trip history experience`
+
+### T21: Build trip summary, map and timeline
+
+**What**: Implement persisted trip detail with metrics, factual summary, map markers and chronological stop/resume timeline.
+**Where**: `apps/web/src/pages/TripDetailPage.tsx`, timeline component
+**Depends on**: T20
+**Reuses**: `TripMap` and API hooks
+**Requirement**: TRIP-08, TRIP-09
+**Tools**: local filesystem; skills `tlc-spec-driven`, `frontend-design`
+**Done when**: complete/partial metric values and marker/timeline ordering match response; unavailable facts are omitted; map failure leaves textual detail usable.
+**Tests**: component tests for complete, partial, loading, missing and map-failure states
+**Gate**: Quick Web
+**Commit**: `feat(web): add trip summary and timeline`
+
+### T22: Add settings, theme and Waze integration
+
+**What**: Add persisted light/dark/system theme, tracking/privacy explanation and encoded Waze deep-link helper/action.
+**Where**: `apps/web/src/pages/SettingsPage.tsx`, theme provider, Waze helper
+**Depends on**: T21
+**Reuses**: semantic tokens and destination data
+**Requirement**: TRIP-11, TRIP-15
+**Tools**: local filesystem; skills `tlc-spec-driven`, `frontend-design`
+**Done when**: theme persists and respects system; settings expose configured tracking values/limitations; Waze URL contains encoded `ll`, `navigate=yes`, `utm_source`; opening it never changes trip state.
+**Tests**: unit/component for all theme modes, persistence and exact Waze URL/preserved trip state
+**Gate**: Build
+**Commit**: `feat(web): add settings theme and Waze navigation`
+
+### T23: Configure Capacitor and Android scaffold
+
+**What**: Add Capacitor config/scripts, Android platform scaffold and documented network/permission boundaries without background simulation.
+**Where**: `apps/web/capacitor.config.ts`, `apps/web/android/`, package scripts
+**Depends on**: T22
+**Reuses**: Vite build and location provider
+**Requirement**: TRIP-13
+**Tools**: Docker/local filesystem; skill `tlc-spec-driven`
+**Done when**: `webDir` matches Vite output; sync succeeds; Android manifest has foreground location only; background requirements are documented as future work.
+**Tests**: none (native/config layer)
+**Gate**: Build
+**Commit**: `build(android): add Capacitor application scaffold`
+
+### T24: Add browser acceptance tests
+
+**What**: Add Playwright mobile-flow tests with geolocation/network controls and persisted API assertions.
+**Where**: `tests/browser/`
+**Depends on**: T23
+**Reuses**: full Compose stack and spec fixtures
+**Requirement**: TRIP-01 through TRIP-15
+**Tools**: Docker/Playwright; skill `tlc-spec-driven`
+**Done when**: tests cover start→points→active→finish→history/detail, GPS denied, offline queue retry, Waze link and dark-mode persistence with exact expected outcomes.
+**Tests**: e2e
+**Gate**: Full Browser
+**Commit**: `test(trips): cover mobile trip lifecycle`
+
+### T25: Document operation and architecture
+
+**What**: Complete README with prerequisites, verified ports/reasons, env, Compose, migrations, tests, API, architecture, GPS/stop formulas, security and Android-background roadmap.
+**Where**: `README.md`
+**Depends on**: T24
+**Reuses**: actual commands and verified evidence only
+**Requirement**: TRIP-12, TRIP-13, TRIP-14
+**Tools**: local filesystem; skill `tlc-spec-driven`
+**Done when**: a clean operator can run and verify the stack using only documented Docker commands; limitations and no-secret policy are explicit.
+**Tests**: none (documentation)
+**Gate**: Build
+**Commit**: `docs(project): document trip MVP operation`
+
+## Phase Execution Map
+
+```text
+Phase 1: T1 → T2 → T3 → T4 → T5 → T6 → T7
+                                            ↓
+Phase 2: T8 → T9 → T10 → T11 → T12 → T13 → T14 → T15
+                                                   ↓
+Phase 3: T16 → T17 → T18 → T19 → T20 → T21 → T22
+                                            ↓
+Phase 4: T23 → T24 → T25
+```
+
+All dependencies follow the primary sequential chain. Earlier transitive dependencies remain satisfied by the preceding tasks.
+
+## Task Granularity Check
+
+| Task group | Scope | Status |
+| --- | --- | --- |
+| T1–T7 | one cohesive configuration/package/provider deliverable each | ✅ Granular |
+| T8–T10 | one domain function/contract each | ✅ Granular |
+| T11 | one repository adapter and its interface | ✅ Cohesive exception |
+| T12–T15 | one REST operation or cohesive read pair each | ✅ Granular |
+| T16–T17 | one infrastructure boundary each | ✅ Granular |
+| T18–T22 | one user journey/page concern each | ✅ Granular |
+| T23–T25 | one native/test/docs deliverable each | ✅ Granular |
+
+## Diagram-Definition Cross-Check
+
+| Task | Depends On (task body) | Diagram Shows | Status |
+| --- | --- | --- | --- |
+| T1 | none | start | ✅ |
+| T2 | T1 | T1→T2 | ✅ |
+| T3 | T2 | T2→T3 | ✅ |
+| T4 | T3 | T3→T4 | ✅ |
+| T5 | T4 | T4→T5 | ✅ |
+| T6 | T5 | T5→T6 | ✅ |
+| T7 | T6 | T6→T7 | ✅ |
+| T8 | T7 | phase boundary T7→T8 | ✅ |
+| T9 | T8 | T8→T9 | ✅ |
+| T10 | T9 | T9→T10 | ✅ |
+| T11 | T10 | T10→T11 | ✅ |
+| T12 | T11 | T11→T12 | ✅ |
+| T13 | T12 | T12→T13 | ✅ |
+| T14 | T13 | T13→T14 | ✅ |
+| T15 | T14 | T14→T15 | ✅ |
+| T16 | T15 | phase boundary | ✅ |
+| T17 | T16 | T16→T17 | ✅ |
+| T18 | T17 | T17→T18 | ✅ |
+| T19 | T18 | T18→T19 | ✅ |
+| T20 | T19 | T19→T20 | ✅ |
+| T21 | T20 | T20→T21 | ✅ |
+| T22 | T21 | T21→T22 | ✅ |
+| T23 | T22 | phase boundary T22→T23 | ✅ |
+| T24 | T23 | T23→T24 | ✅ |
+| T25 | T24 | T24→T25 | ✅ |
+
+## Test Co-location Validation
+
+| Tasks | Code Layer | Matrix Requires | Task Says | Status |
+| --- | --- | --- | --- | --- |
+| T1,T4,T23,T25 | config/infra/docs | none + build | none + build | ✅ |
+| T2,T7,T8,T9,T10,T16,T17 | schemas/domain/providers/client | unit | unit in same commit | ✅ |
+| T3,T5,T11–T15 | DB/routes/repository | integration | integration in same commit | ✅ |
+| T6,T18–T22 | React | component | component in same commit | ✅ |
+| T24 | full user flow | e2e | e2e | ✅ |
+
+## Delegation Packing
+
+25 tasks across four phases pack into three sequential whole-phase batches:
+
+1. Worker 1: Phase 1 — T1–T7 (7 tasks).
+2. Worker 2: Phase 2 — T8–T15 (8 tasks).
+3. Worker 3: Phases 3–4 — T16–T25 (10 tasks; final 3-task tail folded into the preceding batch).
+
+After T25, an independent Verifier runs the build gate, spec-anchored coverage audit and discrimination sensor before completion.

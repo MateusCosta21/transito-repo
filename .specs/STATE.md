@@ -1,0 +1,46 @@
+# Project State
+
+## Decisions
+
+### AD-001
+- **Decision**: usar monorepo npm com `apps/web`, `apps/api` e `packages/shared`.
+- **Reason**: compartilhar contratos sem acoplar domínio, infraestrutura e UI.
+- **Trade-off**: exige configuração de workspaces e builds coordenados.
+- **Scope**: todo o repositório.
+- **Date**: 2026-08-10
+- **Status**: active
+
+### AD-002
+- **Decision**: acessar PostgreSQL/PostGIS por SQL explícito com `pg` e migrations SQL.
+- **Reason**: manter consultas espaciais e transações transparentes, evitando abstrações de ORM no MVP.
+- **Trade-off**: mapeamento manual de rows e mais SQL versionado.
+- **Scope**: backend e migrations.
+- **Date**: 2026-08-10
+- **Status**: active
+
+### AD-003
+- **Decision**: manter regras de métricas/paradas puras e abstrair localização por `LocationProvider`.
+- **Reason**: testar o domínio sem plataforma e permitir providers web, Capacitor foreground e Android background futuro.
+- **Trade-off**: uma fronteira adicional entre UI e APIs de localização.
+- **Scope**: domínio de viagens e frontend/mobile.
+- **Date**: 2026-08-10
+- **Status**: active
+
+### AD-004
+- **Decision**: usar as portas host `4310` para web, `3000` para API e `5432` para PostGIS, todas sobrescrevíveis por ambiente.
+- **Reason**: estavam livres na inspeção de 2026-08-10, enquanto portas Vite/Angular alternativas já estavam ocupadas.
+- **Trade-off**: disponibilidade deve ser revalidada quando o ambiente mudar.
+- **Scope**: Docker Compose e documentação local.
+- **Date**: 2026-08-10
+- **Status**: active
+
+## Handoff
+
+- **Feature**: trip-tracking-mvp
+- **Phase / Task**: Execute / Phase 1 — before T1
+- **Completed**: environment discovery, spec, context, architecture design, test matrix and 25-task breakdown
+- **In-progress** (file:line): none
+- **Next step**: dispatch Phase 1 worker for T1–T7
+- **Blockers**: none
+- **Uncommitted files**: `.specs/**`
+- **Branch**: `main`
