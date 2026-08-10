@@ -1,12 +1,14 @@
-import { startTripRequestSchema } from '@trip/shared';
+import { LOCATION_BATCH_LIMIT, recordLocationsRequestSchema, startTripRequestSchema } from '@trip/shared';
 import type { FastifyInstance } from 'fastify';
 
 import { GetActiveTripService, StartTripService, TripOperationError } from '../../application/trips/start-trip.js';
+import { RecordLocationsService } from '../../application/trips/record-locations.js';
 import type { TripRepository } from '../../application/trips/trip-repository.js';
 
 export function registerTripRoutes(app: FastifyInstance, repository: TripRepository): void {
   const startTrip = new StartTripService(repository);
   const getActiveTrip = new GetActiveTripService(repository);
+  const recordLocations = new RecordLocationsService(repository);
 
   app.post('/api/v1/trips', async (request, reply) => {
     const parsed = startTripRequestSchema.safeParse(request.body);
@@ -19,5 +21,21 @@ export function registerTripRoutes(app: FastifyInstance, repository: TripReposit
   app.get('/api/v1/trips/active', async (_request, reply) => {
     const trip = await getActiveTrip.execute();
     return trip ? reply.status(200).send(trip) : reply.status(204).send();
+  });
+
+  app.post<{ Params: { id: string } }>('/api/v1/trips/:id/locations', async (request, reply) => {
+    const raw = request.body as { locations?: unknown } | null;
+    if (Array.isArray(raw?.locations) && raw.locations.length > LOCATION_BATCH_LIMIT) {
+      throw new TripOperationError(413, 'LOCATION_BATCH_TOO_LARGE', 'O lote excede o limite de pontos.');
+    }
+    const parsed = recordLocationsRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      throw new TripOperationError(400, 'LOCATION_INVALID', 'O lote contém localização inválida.');
+    }
+    const result = await recordLocations.execute(request.params.id, parsed.data.locations);
+    for (const clientPointId of result.rejectedClientPointIds) {
+      request.log.info({ tripId: request.params.id, clientPointId, event: 'location_rejected', reason: 'IMPLAUSIBLE_SPEED' }, 'location rejected');
+    }
+    return reply.status(200).send(result);
   });
 }

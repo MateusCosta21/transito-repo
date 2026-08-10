@@ -244,6 +244,8 @@ T22 → T23 → T24 → T25
 
 ### T13: Add idempotent location ingestion
 
+**Status**: Complete (`feat(api): ingest trip locations idempotently`)
+
 **What**: Implement ordered batch ingestion with validation, deduplication and snapshot response.
 **Where**: `apps/api/src/application/trips/record-locations.ts`, corresponding route
 **Depends on**: T12

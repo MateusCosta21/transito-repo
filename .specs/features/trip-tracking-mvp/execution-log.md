@@ -128,3 +128,14 @@
 - Sufficiency evidence: start status/exact point/database row → `apps/api/test/integration/trip-routes.test.ts:32-37`; duplicate start `409`, code/request ID and one active row → lines 42-50; invalid coordinate `400`, stable code and zero rows → lines 57-61; active absent/present exact statuses and persisted point → lines 65-69.
 - Necessity evidence: lines 32-37 map to TRIP-01 AC1/atomic first point; lines 42-50 map to concurrent-start edge case; lines 57-61 map to invalid-location AC/edge case; lines 65-69 map to T12 active-query done-when. No assertion exceeds T12/TRIP-01/07.
 - Adequacy verdict: sufficient, non-shallow, necessary and integration-real; HTTP status, payload values and database state are jointly asserted, with no project-local guideline.
+
+## T13 — Add idempotent location ingestion
+
+- Assumptions: identical retries appear as accepted but create no row; divergent duplicates and new non-monotonic timestamps return `409` before writes; plausible new points persist while speed outliers are returned as rejected in a successful response; structural invalidity is `400`, and batches over 100 are `413`.
+- Files: `apps/api/src/application/trips/record-locations.ts`, `apps/api/src/presentation/http/trip-routes.ts`, `apps/api/test/integration/record-locations-routes.test.ts`, task/spec metadata, this execution log.
+- Success: exact accepted/rejected IDs and metric snapshot values, replay no-op, and divergent/out-of-order/inactive/missing/oversized responses with unchanged row counts.
+- Gate: Full API (`docker compose run --rm api npm run test:all`).
+- Gate result: full API gate passed with 26/26 unit and 26/26 PostGIS-backed integration tests; API TypeScript/ESLint check passed.
+- Sufficiency evidence: accepted/rejected IDs, active state, exact duration/distance and two persisted rows → `apps/api/test/integration/record-locations-routes.test.ts:40-56`; identical retry accepted without a third row → lines 59-65; divergent duplicate and out-of-order point both `409 TRIP_STATE_CONFLICT` without mutation → lines 68-75; finished/missing trips stable conflicts → lines 78-85; oversized/invalid batches exact `413`/`400` codes with unchanged row count → lines 88-97.
+- Necessity evidence: lines 40-56 map to TRIP-02/04 accepted snapshot; lines 59-75 map to idempotency/ordering edge cases; lines 78-97 map to state, size and coordinate errors. Every assertion belongs to T13 and checks returned/persisted values, not call counts.
+- Adequacy verdict: sufficient, non-shallow, necessary and integration-real; test typing was strengthened by parsing the response before asserting distance, without weakening the spec-defined tolerance.
