@@ -62,3 +62,14 @@
 - Sufficiency evidence: each required route/heading → `apps/web/src/app/App.test.tsx:17` — `expect(...heading).toBeVisible()` over six cases; skip target → line 24 — `toHaveAttribute('href', '#main-content')`; labeled navigation/current route → lines 28/31. CSS inspection: 320px floor line 40; focus line 50; safe areas/touch targets lines 58/62/74/79; desktop adaptation lines 87-96; reduced motion line 97.
 - Necessity evidence: six line-17 cases map 1:1 to the main route list; lines 24/28/31 map to accessible navigation; CSS inspection maps directly to T6's responsive/accessibility done-when. No test asserts visual implementation details beyond the spec.
 - Adequacy verdict: sufficient, non-shallow, necessary and guideline-conformant. `frontend-design` drove the editorial hierarchy, rare signal-orange accent, semantic OKLCH palette, fluid type/spacing and non-card mobile composition.
+
+## T7 — Implement platform location providers
+
+- Assumptions: web permission queries may return prompt without triggering a system dialog; both baseline providers are foreground-only; samples preserve nullable speed/altitude; provider errors expose stable product codes and actionable Portuguese messages.
+- Files: `apps/web/src/infrastructure/location/*`, web package/lockfile and task metadata.
+- Success: platform selection is deterministic; browser/native samples preserve every contract field; web/native watches clear exact IDs; denial/unavailable/timeout normalize; absence of Geolocation is stable; no provider advertises or simulates background capture.
+- Gate: Build, including web unit suite/check/build and API/shared checks.
+- Gate result: 16/16 web tests passed across two files (9 provider + 7 shell); web TypeScript/ESLint, Vite production build, API check and shared check passed. Only React Router future-flag notices remain.
+- Sufficiency evidence: web/native selector values → `apps/web/src/infrastructure/location/location-provider.test.ts:42` and `:52`; complete web sample/background false → lines 65-74; watched payload and exact cleanup ID → lines 93/95; denied/unavailable/timeout codes → line 112 over three cases; missing API unavailable → lines 117-119; native sample/watch/cleanup/background → lines 141-151.
+- Necessity evidence: selector assertions map to TRIP-13 platform selection; sample fields and watches map to the `LocationProvider` contract/TRIP-01; stable errors map to T7 done-when; both background-false assertions enforce the explicit web/native foreground boundary. No browser-background behavior was added or tested.
+- Adequacy verdict: sufficient, non-shallow, necessary and guideline-conformant. Payload assertions check values/state rather than call counts alone; all listed errors have dedicated cases.

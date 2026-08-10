@@ -154,6 +154,8 @@ T22 → T23 → T24 → T25
 
 ### T7: Implement platform location providers
 
+**Status**: Complete (`feat(location): add web and Capacitor providers`)
+
 **What**: Add `LocationProvider`, `WebLocationProvider`, `CapacitorLocationProvider`, platform selector and typed errors.
 **Where**: `apps/web/src/infrastructure/location/`
 **Depends on**: T6
