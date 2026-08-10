@@ -1,56 +1,8 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { PageIntro } from '../components/PageIntro.js';
 
-interface PageIntroProps {
-  eyebrow: string;
-  title: string;
-  description: string;
-}
-
-function PageIntro({ eyebrow, title, description }: PageIntroProps) {
-  return (
-    <section className="page-intro">
-      <p className="eyebrow">{eyebrow}</p>
-      <h1>{title}</h1>
-      <p className="lead">{description}</p>
-    </section>
-  );
-}
-
-export function HomePage() {
-  return (
-    <div className="page home-page">
-      <PageIntro
-        eyebrow="Segunda-feira, 10 de agosto"
-        title="Olá, Mateus."
-        description="Para onde vamos hoje?"
-      />
-      <div aria-hidden="true" className="route-line">
-        <span>CE</span>
-        <span>BR</span>
-      </div>
-      <Link className="primary-action" to="/start">
-        Iniciar viagem <span aria-hidden="true">→</span>
-      </Link>
-      <section className="last-trip" aria-labelledby="last-trip-title">
-        <p className="eyebrow">Última viagem</p>
-        <h2 id="last-trip-title">Sua estrada começa aqui</h2>
-        <p>Quando finalizar uma viagem, o percurso real e as memórias aparecem neste espaço.</p>
-      </section>
-    </div>
-  );
-}
-
-export function StartTripPage() {
-  return (
-    <div className="page">
-      <PageIntro
-        eyebrow="Novo percurso"
-        title="Preparar viagem"
-        description="Informe um destino e confirme o acesso ao GPS para registrar o primeiro ponto real."
-      />
-    </div>
-  );
-}
+export { HomePage } from '../pages/HomePage.js';
+export { StartTripPage } from '../pages/StartTripPage.js';
 
 export function ActiveTripPage() {
   return (

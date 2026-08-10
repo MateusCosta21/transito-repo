@@ -236,6 +236,58 @@
     max-width: 48ch;
     color: var(--text-muted);
   }
+  .text-link {
+    width: fit-content;
+    min-height: 44px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .destination-form {
+    display: grid;
+    gap: var(--space-lg);
+    width: min(100%, 38rem);
+  }
+  .destination-form label {
+    display: grid;
+    gap: var(--space-sm);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .destination-form input {
+    min-height: 3.25rem;
+    padding: 0.75rem 0;
+    border: 0;
+    border-bottom: 2px solid var(--sand-300);
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+  }
+  .destination-form input:focus {
+    border-color: var(--accent);
+  }
+  .coordinate-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-lg);
+  }
+  .field-note,
+  .error-message {
+    max-width: 50ch;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+  .error-message { color: oklch(43% 0.16 28); font-weight: 700; }
+  .primary-button {
+    min-height: 3.5rem;
+    padding: var(--space-md) var(--space-lg);
+    border: 0;
+    background: var(--signal-500);
+    color: var(--asphalt-900);
+    font-weight: 750;
+    cursor: pointer;
+  }
+  .primary-button:disabled { cursor: wait; opacity: 0.6; }
   .bottom-navigation {
     position: fixed;
     z-index: 10;

@@ -319,6 +319,8 @@ T22 → T23 → T24 → T25
 
 ### T18: Build Home and start-trip flow
 
+**Status**: Complete (`feat(web): add home and trip start flow`)
+
 **What**: Implement greeting, last trip, destination input, start permission/loading/error states and Waze destination model.
 **Where**: `apps/web/src/pages/HomePage.tsx`, `StartTripPage.tsx`, supporting styles/components
 **Depends on**: T17

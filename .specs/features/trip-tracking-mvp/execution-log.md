@@ -1,5 +1,16 @@
 # Execution Log
 
+## T18 — Build Home and start-trip flow
+
+- Assumptions: destination requires label and numeric coordinates in this GPS-first MVP because no geocoder is approved; greeting uses the demo identity; an already active trip redirects to its tracking view.
+- Files: Home/Start pages, shared page intro/barrel, start component tests, App shell test wrapper, presentation CSS, task/spec metadata and this log.
+- Success: initial GPS precedes the exact API payload; loading, denied, network and active states are visible; denied GPS creates no trip; destination bounds use shared schema semantics.
+- Gate: Quick Web with strict web check.
+- Gate result: 33/33 web tests and strict check passed.
+- Sufficiency evidence: GPS-before-request ordering and exact nested payload at `StartTripPage.test.tsx:40-41`; disabled locating state at `:47`; denied actionable error/no mutation at `:53-54`; exact network recovery copy at `:60`; active redirect/no GPS at `:65-66`; coordinate-bound error/no mutation at `:73-74`.
+- Necessity evidence: each of the six tests maps to T18/TRIP-01/10/11; state assertions observe UI and mutation payload/state rather than call count alone.
+- Adequacy verdict: sufficient, non-shallow, necessary and component-matrix conformant; the `frontend-design` guidance produced a deliberate editorial form with visible labels and mobile targets.
+
 ## T17 — Implement the durable point queue
 
 - Assumptions: accepted and explicitly rejected point IDs are both server acknowledgements; network/5xx errors preserve the full batch for later retry; `409` pauses that trip until the UI resolves its state.
