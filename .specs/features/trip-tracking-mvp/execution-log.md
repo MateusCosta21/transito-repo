@@ -117,3 +117,14 @@
 - Sufficiency evidence: active constraint/state → `apps/api/test/integration/trip-repository.test.ts:34-41`; insert/dedup/order full result values → lines 52-66; divergent duplicate/no mutation → lines 73-74; transactional rollback/no active row → lines 78-88; newest-first pagination → lines 118-121; complete spatial/metrics/stops/summary mapping → lines 122-129.
 - Necessity evidence: lines 34-41 map to database constraints; lines 52-74 map to ordered points and retry semantics; lines 78-88 map to rollback; lines 118-129 map to T11 pagination/detail mapping. All tests exercise repository requirements in TRIP-02/07/10/14 and no framework behavior.
 - Adequacy verdict: sufficient, non-shallow, necessary and integration-real; state/output values are asserted rather than calls, and no project-local guideline exists.
+
+## T12 — Add start and active-trip operations
+
+- Assumptions: the backend binds all MVP routes to the fixed demo user; invalid initial-location payloads use `400 LOCATION_INVALID`; the partial unique-index conflict maps to `409 TRIP_STATE_CONFLICT`; active returns a complete persisted snapshot or empty `204`.
+- Files: `apps/api/src/application/trips/start-trip.ts`, `apps/api/src/presentation/http/trip-routes.ts`, `apps/api/src/presentation/http/app.ts`, `apps/api/test/integration/trip-routes.test.ts`, task/spec metadata, this execution log.
+- Success: start persists trip plus first point atomically, duplicate/concurrent start is `409`, invalid input is `400` without mutation, and active returns exact `200`/`204` semantics.
+- Gate: Full API (`docker compose run --rm api npm run test:all`).
+- Gate result: full API gate passed: 26/26 unit and 20/20 PostGIS-backed integration tests; TypeScript/ESLint check passed. A concurrent external gate briefly contended on the shared test DB; isolated rerun passed unchanged after suite cleanup was made explicit.
+- Sufficiency evidence: start status/exact point/database row → `apps/api/test/integration/trip-routes.test.ts:32-37`; duplicate start `409`, code/request ID and one active row → lines 42-50; invalid coordinate `400`, stable code and zero rows → lines 57-61; active absent/present exact statuses and persisted point → lines 65-69.
+- Necessity evidence: lines 32-37 map to TRIP-01 AC1/atomic first point; lines 42-50 map to concurrent-start edge case; lines 57-61 map to invalid-location AC/edge case; lines 65-69 map to T12 active-query done-when. No assertion exceeds T12/TRIP-01/07.
+- Adequacy verdict: sufficient, non-shallow, necessary and integration-real; HTTP status, payload values and database state are jointly asserted, with no project-local guideline.

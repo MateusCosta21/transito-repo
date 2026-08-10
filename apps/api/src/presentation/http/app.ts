@@ -3,9 +3,14 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import type { DestinationStream } from 'pino';
+import type pg from 'pg';
 
 import type { Environment } from '../../config/environment.js';
+import type { TripRepository } from '../../application/trips/trip-repository.js';
+import { TripOperationError } from '../../application/trips/start-trip.js';
 import { createDatabase, type Database } from '../../infrastructure/database/pool.js';
+import { PostgresTripRepository } from '../../infrastructure/repositories/postgres-trip-repository.js';
+import { registerTripRoutes } from './trip-routes.js';
 
 export const LOGGER_REDACT_PATHS = [
   'req.headers.authorization',
@@ -18,6 +23,7 @@ export const LOGGER_REDACT_PATHS = [
 interface BuildAppOptions {
   config: Environment;
   database?: Database;
+  tripRepository?: TripRepository;
   loggerStream?: DestinationStream;
 }
 
@@ -43,6 +49,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     allowList: (request) => request.url.startsWith('/health/'),
   });
 
+  const tripRepository = options.tripRepository ??
+    (database instanceof Object && 'connect' in database
+      ? new PostgresTripRepository(database as pg.Pool)
+      : undefined);
+  if (tripRepository) registerTripRoutes(app, tripRepository);
+
   app.get('/health/live', () => ({ status: 'ok' }));
   app.get('/health/ready', async (_request, reply) => {
     try {
@@ -62,6 +74,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
 
   app.setErrorHandler((error, request, reply) => {
+    if (error instanceof TripOperationError) {
+      request.log.warn({ code: error.code }, error.message);
+      void reply.status(error.statusCode).send({
+        error: { code: error.code, message: error.message, requestId: request.id },
+      });
+      return;
+    }
     const validationError = isValidationError(error);
     const statusCode = validationError ? 400 : (error.statusCode ?? 500);
     const code = validationError

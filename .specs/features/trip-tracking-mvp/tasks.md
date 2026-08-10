@@ -229,6 +229,8 @@ T22 → T23 → T24 → T25
 
 ### T12: Add start and active-trip operations
 
+**Status**: Complete (`feat(api): add trip start and active routes`)
+
 **What**: Implement start transaction and active-trip query through service/controller/routes.
 **Where**: `apps/api/src/application/trips/start-trip.ts`, corresponding HTTP trip routes
 **Depends on**: T11

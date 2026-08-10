@@ -10,7 +10,7 @@ export interface CreateTripInput {
   startedAt: string;
   firstLocation: LocationSample;
   originLabel?: string;
-  destination?: Coordinates & { label?: string };
+  destination?: Coordinates & { label?: string | undefined };
 }
 
 export interface TripRecord {
@@ -18,7 +18,7 @@ export interface TripRecord {
   userId: string;
   status: 'ACTIVE' | 'FINISHED';
   originLabel: string | null;
-  destination: (Coordinates & { label?: string }) | null;
+  destination: (Coordinates & { label?: string | undefined }) | null;
   startedAt: string;
   finishedAt: string | null;
   metrics: TripMetrics;
