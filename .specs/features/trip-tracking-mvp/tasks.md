@@ -94,6 +94,8 @@ T22 → T23 → T24 → T25
 
 ### T3: Create the PostGIS schema and migrations
 
+**Status**: Complete (`feat(database): add PostGIS trip schema`)
+
 **What**: Add extension, tables, constraints, indexes and demo-user seed migration plus a migration runner.
 **Where**: `infra/database/migrations/`, `apps/api/src/infrastructure/database/migrate.ts`
 **Depends on**: T2

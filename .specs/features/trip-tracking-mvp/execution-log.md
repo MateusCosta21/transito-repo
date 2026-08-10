@@ -19,3 +19,14 @@
 - Sufficiency evidence: valid full payload → `apps/api/test/unit/shared-contracts.test.ts:23` — `expect(...).toEqual(validLocation)`; every coordinate/timestamp/accuracy invalid boundary → line 35 — `expect(...success).toBe(false)`; strict unknown field → line 39 — `expect(...success).toBe(false)`; maximum/empty/oversized batches → lines 50, 56, 61; pagination default/bounds → lines 67, 71. Each asserted value matches T2 done-when, TRIP-01/02/14 and the listed API bounds.
 - Necessity evidence: lines 23/35/39 map to validated strict location payloads; lines 50/56/61 map to the batch bound; lines 67/71 map to pagination in the task. All tests map to a contract criterion; none test library behavior.
 - Adequacy verdict: sufficient, non-shallow, necessary, and conformant to the test matrix; no project-local test guideline existed.
+
+## T3 — Create the PostGIS schema and migrations
+
+- Assumptions: forward-only SQL migrations are immutable after application; one deterministic demo user is seeded; all spatial points are `geography(Point,4326)` and database constraints enforce active-trip/idempotency invariants.
+- Files: `infra/database/migrations/001_initial_schema.sql`, `apps/api/src/infrastructure/database/migrate.ts`, `apps/api/test/integration/migrations.test.ts`, API package/TypeScript metadata, lockfile and task metadata.
+- Success: a clean PostGIS database migrates twice with one recorded migration; geography metadata is Point/4326; duplicate active trips and duplicate client point IDs fail with PostgreSQL unique violation `23505` without extra rows.
+- Gate: Full API against an ephemeral PostGIS container; Compose is not defined until T4, so the equivalent commands use a temporary container (`SPEC_DEVIATION` in orchestration only, not behavior).
+- Gate result: API build/check and 15/15 unit tests passed; privileged localhost integration gate passed 4/4 against PostGIS 16/3.4. The first sandboxed localhost attempt failed with `EPERM`, then passed unchanged with the required network permission.
+- Sufficiency evidence: repeatability → `apps/api/test/integration/migrations.test.ts:23` — `expect(...count).toBe(1)`; geography Point/4326 → line 34 — `expect(...).toEqual({ type: 'Point', srid: 4326 })`; one active trip → line 49 — `rejects.toMatchObject({ code: '23505' })`; idempotency uniqueness/no extra row → lines 67/72 — unique violation plus `expect(...count).toBe(1)`.
+- Necessity evidence: line 23 maps to clean/repeated migration; line 34 maps to geography storage; line 49 maps to unique active-trip constraint; lines 67/72 map to `clientPointId` idempotency. All are explicitly required by T3/TRIP-02/05/06/12.
+- Adequacy verdict: sufficient, non-shallow, necessary, and integration-real; no speculative assertions or project-local testing guideline.
