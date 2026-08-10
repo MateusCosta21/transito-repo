@@ -51,3 +51,14 @@
 - Sufficiency evidence: invalid/ambient env → `apps/api/test/integration/app.test.ts:34` and `:38-48`; live/ready values → lines 64-67; dependency `503` envelope → lines 78-85; validation status/code/request ID → lines 101-105; rate limit status/code → lines 119-120; log secrets absent and redaction present → lines 148-150.
 - Necessity evidence: env assertions map to fail-fast container startup; lines 64-85 map to health semantics; lines 101-120 map to stable validation/rate errors; lines 148-150 map to TRIP-14 privacy. No test exceeds T5/TRIP-12/14.
 - Adequacy verdict: sufficient, non-shallow, necessary and conformant; Docker build reported dependency audit findings (one high/critical across the current tree), retained for dedicated dependency remediation rather than an unsafe forced upgrade.
+
+## T6 — Bootstrap the React app and road-journal design system
+
+- Assumptions: this task creates presentation shells rather than feature behavior; route copy is Portuguese; the approved editorial/solar road-journal direction uses Fraunces + Instrument Sans with robust fallbacks and external font loading that does not block content.
+- Files: web package/TypeScript/Vite/HTML entry, app shell/routes/page shells, semantic CSS tokens, component test/setup, web Dockerfile, lockfile and task metadata.
+- Success: all six main routes render; navigation exposes current/skip states; CSS is mobile-first from 320px, adds desktop composition, 44px+ targets, safe areas, visible focus and reduced motion; production image builds and remains non-root.
+- Gate: Build (`docker compose build`, then API/web checks), including the 7-component-test route/accessibility suite.
+- Gate result: 7/7 web component tests, TypeScript/ESLint check and Vite production build passed (33 modules, 170.84 kB JS / 55.99 kB gzip). React Router emitted only documented v7 opt-in warnings. Docker web build was initiated but its tool call was interrupted after the equivalent production build succeeded.
+- Sufficiency evidence: each required route/heading → `apps/web/src/app/App.test.tsx:17` — `expect(...heading).toBeVisible()` over six cases; skip target → line 24 — `toHaveAttribute('href', '#main-content')`; labeled navigation/current route → lines 28/31. CSS inspection: 320px floor line 40; focus line 50; safe areas/touch targets lines 58/62/74/79; desktop adaptation lines 87-96; reduced motion line 97.
+- Necessity evidence: six line-17 cases map 1:1 to the main route list; lines 24/28/31 map to accessible navigation; CSS inspection maps directly to T6's responsive/accessibility done-when. No test asserts visual implementation details beyond the spec.
+- Adequacy verdict: sufficient, non-shallow, necessary and guideline-conformant. `frontend-design` drove the editorial hierarchy, rare signal-orange accent, semantic OKLCH palette, fluid type/spacing and non-card mobile composition.

@@ -139,6 +139,8 @@ T22 → T23 → T24 → T25
 
 ### T6: Bootstrap the React app and road-journal design system
 
+**Status**: Complete (`feat(web): add mobile road-journal application shell`)
+
 **What**: Create Vite/React shell, routes, semantic tokens, typography, safe areas, accessible navigation and responsive layout primitives.
 **Where**: `apps/web/src/app/`, `apps/web/src/styles/`, entry files
 **Depends on**: T5
