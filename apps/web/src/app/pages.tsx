@@ -3,18 +3,7 @@ import { PageIntro } from '../components/PageIntro.js';
 
 export { HomePage } from '../pages/HomePage.js';
 export { StartTripPage } from '../pages/StartTripPage.js';
-
-export function ActiveTripPage() {
-  return (
-    <div className="page">
-      <PageIntro
-        eyebrow="Na estrada"
-        title="Viagem em andamento"
-        description="Duração, distância e paradas aparecerão conforme pontos reais forem aceitos."
-      />
-    </div>
-  );
-}
+export { ActiveTripPage } from '../pages/ActiveTripPage.js';
 
 export function TripsPage() {
   return (

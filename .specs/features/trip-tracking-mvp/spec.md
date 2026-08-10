@@ -178,10 +178,10 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 
 | Requirement ID | Story | Status |
 | --- | --- | --- |
-| TRIP-01 | Iniciar e registrar viagem | In Progress (T12) |
+| TRIP-01 | Iniciar e registrar viagem | Complete (T19) |
 | TRIP-02 | Validar e tornar ingestão idempotente | In Progress (T11) |
-| TRIP-03 | Fila de sincronização local | Pending |
-| TRIP-04 | Tela de viagem ativa e mapa | Pending |
+| TRIP-03 | Fila de sincronização local | Complete (T19) |
+| TRIP-04 | Tela de viagem ativa e mapa | Complete (T19) |
 | TRIP-05 | Detectar paradas | Complete (T14) |
 | TRIP-06 | Calcular métricas | Complete (T14) |
 | TRIP-07 | Finalizar de forma transacional/idempotente | Complete (T14) |

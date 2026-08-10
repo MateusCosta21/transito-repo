@@ -1,5 +1,16 @@
 # Execution Log
 
+## T19 — Build the active trip experience and live map
+
+- Assumptions: accepted server snapshots remain authoritative; every watched sample is durably queued before flush; after acknowledgement the active snapshot is re-read; Leaflet tile failure never removes textual metrics.
+- Files: active page/map modules and tests, Leaflet entry/styles/dependencies, page barrel, active CSS, task/spec metadata and this log.
+- Success: live metrics follow accepted snapshots, path conversion consumes accepted points only, watch stops on finish/unmount, and pending/offline/map/background limitations are accessible.
+- Gate: Quick Web with strict web check.
+- Gate result: 39/39 web tests, strict check and production build passed; audit remains 0 vulnerabilities.
+- Sufficiency evidence: accepted metrics/path and durable queue-before-refresh at `ActiveTripPage.test.tsx:43-47`; unmount cleanup at `:51`; finish cleanup/exact trip ID/navigation at `:55-56`; background/map failure with retained metric at `:60-62`; offline/pending state at `:68-69`; accepted-point-only coordinate mapping at `TripMap.test.ts:12`.
+- Necessity evidence: all assertions map to T19/TRIP-03/04/13 visible lifecycle and failure states; exact state and coordinates are asserted.
+- Adequacy verdict: sufficient, non-shallow, necessary and component-matrix conformant; Leaflet receives only server-accepted points and the UI remains useful without tiles.
+
 ## T18 — Build Home and start-trip flow
 
 - Assumptions: destination requires label and numeric coordinates in this GPS-first MVP because no geocoder is approved; greeting uses the demo identity; an already active trip redirects to its tracking view.

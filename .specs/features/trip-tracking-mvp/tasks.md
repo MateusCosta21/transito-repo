@@ -334,6 +334,8 @@ T22 → T23 → T24 → T25
 
 ### T19: Build the active trip experience and live map
 
+**Status**: Complete (`feat(web): show active trip and real GPS path`)
+
 **What**: Implement tracking lifecycle, metric display, real-point Leaflet polyline, connectivity/background notice and finish action.
 **Where**: `apps/web/src/pages/ActiveTripPage.tsx`, `apps/web/src/components/TripMap.tsx`
 **Depends on**: T18

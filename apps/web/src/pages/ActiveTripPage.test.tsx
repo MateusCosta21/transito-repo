@@ -1,0 +1,72 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import type { LocationSample, TrackingOptions } from '@trip/shared';
+
+import type { LocalPointQueue } from '../features/trips/local-point-queue.js';
+import type { TripApi } from '../infrastructure/api/trip-api-client.js';
+import type { LocationProvider, LocationWatch } from '../infrastructure/location/location-provider.js';
+import { ActiveTripPage } from './ActiveTripPage.js';
+
+vi.mock('../components/TripMap.js', () => ({ TripMap: ({ onTileError, points }: { onTileError: () => void; points: unknown[] }) =>
+  <div data-testid="map" data-points={points.length}><button onClick={onTileError}>Falhar mapa</button></div> }));
+
+const point = { id: '1', clientPointId: '00000000-0000-4000-8000-000000000001', latitude: -3.73, longitude: -38.52,
+  recordedAt: '2026-08-10T12:00:00.000Z', accuracyM: 8 };
+const base = { tripId: '10000000-0000-4000-8000-000000000001', status: 'ACTIVE' as const, startedAt: point.recordedAt,
+  finishedAt: null, metrics: { distanceMeters: 1250, totalDurationMs: 300000, movingDurationMs: 240000,
+    stoppedDurationMs: 60000, averageSpeedMps: 5.2, maximumSpeedMps: 8, stopCount: 1 }, acceptedPoints: [point] };
+
+function setup(pendingSamples: LocationSample[] = []) {
+  let onSample: ((sample: Omit<typeof point, 'id'>) => void) | undefined;
+  const stop = vi.fn().mockResolvedValue(undefined);
+  const watch = vi.fn((_options: TrackingOptions, sampleHandler: (sample: LocationSample) => void) => { onSample = sampleHandler; return Promise.resolve({ stop } as LocationWatch); });
+  const refreshed = { ...base, metrics: { ...base.metrics, distanceMeters: 2500 }, acceptedPoints: [point, { ...point, id: '2', clientPointId: '00000000-0000-4000-8000-000000000002', latitude: -3.7 }] };
+  const getActiveTrip = vi.fn().mockResolvedValueOnce(base).mockResolvedValue(refreshed);
+  const finishTrip = vi.fn().mockResolvedValue({ ...refreshed, status: 'FINISHED' });
+  const api = { getActiveTrip, finishTrip } as unknown as TripApi;
+  const enqueue = vi.fn().mockResolvedValue(undefined); const flush = vi.fn().mockResolvedValue({ status: 'flushed', acknowledged: 1, pending: 0 });
+  const list = vi.fn().mockResolvedValue(pendingSamples); const queue = { enqueue, flush, list } as unknown as LocalPointQueue;
+  const provider = { platform: 'web', supportsBackground: false, watch } as unknown as LocationProvider;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const view = render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/active']}><Routes>
+    <Route path="/active" element={<ActiveTripPage api={api} locationProvider={provider} queue={queue} />} />
+    <Route path="/trips/:id" element={<h1>Registro finalizado</h1>} />
+  </Routes></MemoryRouter></QueryClientProvider>);
+  return { ...view, stop, enqueue, flush, finishTrip, emit: (value: Omit<typeof point, 'id'>) => onSample?.(value) };
+}
+
+describe('ActiveTripPage', () => {
+  it('shows accepted metrics/path and updates only after queued synchronization', async () => {
+    const { emit, enqueue, flush } = setup();
+    expect(await screen.findByText('1,25 km')).toBeVisible(); expect(screen.getByTestId('map')).toHaveAttribute('data-points', '1');
+    const next = { ...point, clientPointId: '00000000-0000-4000-8000-000000000002', latitude: -3.7 }; delete (next as Partial<typeof point>).id;
+    act(() => { emit(next); });
+    await waitFor(() => expect(screen.getByText('2,5 km')).toBeVisible());
+    expect(enqueue).toHaveBeenCalledWith(base.tripId, next); expect(flush).toHaveBeenCalled(); expect(screen.getByTestId('map')).toHaveAttribute('data-points', '2');
+  });
+
+  it('stops the foreground watch on unmount', async () => {
+    const { unmount, stop } = setup(); await screen.findByText('1,25 km'); unmount(); await waitFor(() => expect(stop).toHaveBeenCalledTimes(1));
+  });
+
+  it('stops capture, finalizes and opens the persisted detail', async () => {
+    const { stop, finishTrip } = setup(); await screen.findByText('1,25 km'); fireEvent.click(screen.getByRole('button', { name: 'Finalizar viagem' }));
+    await screen.findByRole('heading', { name: 'Registro finalizado' }); expect(stop).toHaveBeenCalledTimes(1); expect(finishTrip).toHaveBeenCalledWith(base.tripId);
+  });
+
+  it('keeps metrics visible and explains map and web-background limitations', async () => {
+    setup(); expect(await screen.findByText('Captura em primeiro plano')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Falhar mapa' }));
+    expect(screen.getByRole('status')).toHaveTextContent('O mapa está indisponível'); expect(screen.getByText('1,25 km')).toBeVisible();
+  });
+
+  it('announces offline state and the durable pending count', async () => {
+    const original = navigator.onLine;
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    setup([point]); window.dispatchEvent(new Event('offline'));
+    expect(await screen.findByText('Sem conexão')).toBeVisible(); expect(screen.getByText('1 ponto pendente.')).toBeVisible();
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: original });
+  });
+});
