@@ -95,3 +95,14 @@
 - Sufficiency evidence: short stop rejection → `apps/api/test/unit/stop-detector.test.ts:24` — exact `toEqual([])`; three-minute stop fields/center → lines 28-37 — exact full-object equality; radius and speed breaks → lines 41-42 — exact empty arrays; ordered multiple stops/durations/centers/bounds → lines 53-61 — three exact value assertions.
 - Necessity evidence: line 24 maps to TRIP-05 AC2; lines 28-37 map to AC1; lines 41-42 map to T9 candidate-break rules; lines 53-61 map to ordered multiple-stop done-when. Every assertion is bounded by T9/TRIP-05.
 - Adequacy verdict: sufficient, non-shallow, necessary and matrix-conformant; complete stop payload values are asserted, with no project-local test guideline.
+
+## T10 — Implement deterministic summary generation
+
+- Assumptions: the generator accepts only calculated metrics and optional factual labels/maximum altitude; Portuguese output uses stable decimal formatting and explicit units; unavailable values are omitted rather than inferred.
+- Files: `apps/api/src/application/trips/trip-summary-generator.ts`, `apps/api/test/unit/trip-summary-generator.test.ts`, task/spec metadata, this execution log.
+- Success: complete, partial and zero-distance summaries have exact deterministic text; unavailable labels/speeds/altitude are absent; the public input type contains no raw-point field.
+- Gate: Quick API (`docker compose run --rm api npm run test:unit`).
+- Gate result: 26/26 API unit tests passed across four files; API TypeScript/ESLint check passed.
+- Sufficiency evidence: complete generator/content and every available fact → `apps/api/test/unit/trip-summary-generator.test.ts:23-27` — exact object equality; partial exact content and omissions → lines 42-43 — exact string plus negative regex; zero-distance/sparse exact text → lines 47-60 — exact equality without speed/altitude invention. The generator input at lines 9-21 contains calculated facts only, and its public interface exposes no raw points.
+- Necessity evidence: lines 23-27 map to T10 complete summary/TRIP-08 AC1; lines 42-43 map to unavailable-label/speed/altitude omission; lines 47-60 map to TRIP-08 sparse/zero-distance AC3. No assertion is outside T10/TRIP-08.
+- Adequacy verdict: sufficient, non-shallow, necessary and matrix-conformant; exact full payload/text outcomes are asserted and no project-local guideline exists.

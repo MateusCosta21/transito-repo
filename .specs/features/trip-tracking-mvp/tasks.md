@@ -199,6 +199,8 @@ T22 → T23 → T24 → T25
 
 ### T10: Implement deterministic summary generation
 
+**Status**: Complete (`feat(trips): generate factual trip summaries`)
+
 **What**: Add `TripSummaryGenerator` contract and localized deterministic implementation.
 **Where**: `apps/api/src/application/trips/trip-summary-generator.ts`
 **Depends on**: T9
