@@ -169,6 +169,8 @@ T22 → T23 → T24 → T25
 
 ### T8: Implement GPS filtering and trip metrics
 
+**Status**: Complete (`feat(trips): calculate GPS-derived metrics`)
+
 **What**: Add pure validation/filtering, Haversine distance and duration/speed calculation.
 **Where**: `apps/api/src/domain/trips/trip-metrics.ts`
 **Depends on**: T7

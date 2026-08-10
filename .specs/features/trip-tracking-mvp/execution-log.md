@@ -73,3 +73,14 @@
 - Sufficiency evidence: web/native selector values → `apps/web/src/infrastructure/location/location-provider.test.ts:42` and `:52`; complete web sample/background false → lines 65-74; watched payload and exact cleanup ID → lines 93/95; denied/unavailable/timeout codes → line 112 over three cases; missing API unavailable → lines 117-119; native sample/watch/cleanup/background → lines 141-151.
 - Necessity evidence: selector assertions map to TRIP-13 platform selection; sample fields and watches map to the `LocationProvider` contract/TRIP-01; stable errors map to T7 done-when; both background-false assertions enforce the explicit web/native foreground boundary. No browser-background behavior was added or tested.
 - Adequacy verdict: sufficient, non-shallow, necessary and guideline-conformant. Payload assertions check values/state rather than call counts alone; all listed errors have dedicated cases.
+
+## T8 — Implement GPS filtering and trip metrics
+
+- Assumptions: domain inputs already contain syntactically valid ISO timestamps; maximum accepted accuracy is 50 m and maximum plausible derived speed is 60 m/s; explicit valid GPS speed participates in maximum speed while missing speed falls back to derived segment speed.
+- Files: `apps/api/src/domain/trips/trip-metrics.ts`, `apps/api/test/unit/trip-metrics.test.ts`, task/spec metadata, this execution log.
+- Success: exact fixtures cover empty, single, moving, missing-speed, outlier and low-accuracy paths; all metrics remain finite and non-negative.
+- Gate: Quick API (`docker compose run --rm api npm run test:unit`).
+- Gate result: 19/19 API unit tests passed across two files; API TypeScript/ESLint check passed.
+- Sufficiency evidence: empty/single exact zeros → `apps/api/test/unit/trip-metrics.test.ts:27-28` — `expect(...metrics).toEqual(zero)`; exact movement metrics → lines 44-50, including `expect(...distanceMeters).toBeCloseTo(111.195, 3)` and every duration/speed/count; missing-speed fallback → line 58 — `expect(...maximumSpeedMps).toBeCloseTo(5.56, 2)`; low-accuracy/outlier rejection and finite non-negative output → lines 76-84 — exact accepted/rejected arrays, zero distance and finite/non-negative conjunction.
+- Necessity evidence: lines 27-28 map to the sparse-point edge case; lines 44-50 map to TRIP-06 metric formulas; line 58 maps to the missing GPS-speed rule; lines 76-84 map to configured accuracy/outlier rejection and the T8 finite-value criterion. No assertion exceeds TRIP-06/T8.
+- Adequacy verdict: sufficient, non-shallow, necessary and matrix-conformant; all payload fields required by the fixture are asserted by value and no project-local test guideline exists.

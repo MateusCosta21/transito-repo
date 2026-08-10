@@ -183,7 +183,7 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 | TRIP-03 | Fila de sincronização local | Pending |
 | TRIP-04 | Tela de viagem ativa e mapa | Pending |
 | TRIP-05 | Detectar paradas | Pending |
-| TRIP-06 | Calcular métricas | Pending |
+| TRIP-06 | Calcular métricas | In Progress (T8) |
 | TRIP-07 | Finalizar de forma transacional/idempotente | Pending |
 | TRIP-08 | Gerar resumo determinístico | Pending |
 | TRIP-09 | Exibir detalhe e timeline | Pending |
