@@ -214,6 +214,8 @@ T22 → T23 → T24 → T25
 
 ### T11: Implement the PostgreSQL trip repository
 
+**Status**: Complete (`feat(trips): persist trips in PostGIS`)
+
 **What**: Implement parameterized create/read/insert/lock/finalize/list operations and spatial row mapping.
 **Where**: `apps/api/src/application/trips/trip-repository.ts`, `apps/api/src/infrastructure/repositories/postgres-trip-repository.ts`
 **Depends on**: T10

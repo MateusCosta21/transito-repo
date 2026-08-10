@@ -106,3 +106,14 @@
 - Sufficiency evidence: complete generator/content and every available fact → `apps/api/test/unit/trip-summary-generator.test.ts:23-27` — exact object equality; partial exact content and omissions → lines 42-43 — exact string plus negative regex; zero-distance/sparse exact text → lines 47-60 — exact equality without speed/altitude invention. The generator input at lines 9-21 contains calculated facts only, and its public interface exposes no raw points.
 - Necessity evidence: lines 23-27 map to T10 complete summary/TRIP-08 AC1; lines 42-43 map to unavailable-label/speed/altitude omission; lines 47-60 map to TRIP-08 sparse/zero-distance AC3. No assertion is outside T10/TRIP-08.
 - Adequacy verdict: sufficient, non-shallow, necessary and matrix-conformant; exact full payload/text outcomes are asserted and no project-local guideline exists.
+
+## T11 — Implement the PostgreSQL trip repository
+
+- Assumptions: history contains finalized trips only; cursors encode `(startedAt,id)` as Base64URL; transactions reuse one PostgreSQL client; duplicate-point comparison distinguishes identical retries from divergent payloads.
+- Files: `apps/api/src/application/trips/trip-repository.ts`, `apps/api/src/infrastructure/repositories/postgres-trip-repository.ts`, `apps/api/src/infrastructure/database/pool.ts`, `apps/api/test/integration/trip-repository.test.ts`, task/spec metadata, this execution log.
+- Success: real PostGIS tests prove active constraint propagation, chronological points, identical retry deduplication, divergent duplicate detection, rollback, paginated history and complete spatial detail mapping.
+- Gate: Full API (`docker compose run --rm api npm run test:all`).
+- Gate result: full API gate passed: 26/26 unit tests and 16/16 PostGIS-backed integration tests; TypeScript/ESLint check passed. Integration files run serially because they intentionally share one mutable test database.
+- Sufficiency evidence: active constraint/state → `apps/api/test/integration/trip-repository.test.ts:34-41`; insert/dedup/order full result values → lines 52-66; divergent duplicate/no mutation → lines 73-74; transactional rollback/no active row → lines 78-88; newest-first pagination → lines 118-121; complete spatial/metrics/stops/summary mapping → lines 122-129.
+- Necessity evidence: lines 34-41 map to database constraints; lines 52-74 map to ordered points and retry semantics; lines 78-88 map to rollback; lines 118-129 map to T11 pagination/detail mapping. All tests exercise repository requirements in TRIP-02/07/10/14 and no framework behavior.
+- Adequacy verdict: sufficient, non-shallow, necessary and integration-real; state/output values are asserted rather than calls, and no project-local guideline exists.

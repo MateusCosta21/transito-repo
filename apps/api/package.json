@@ -8,7 +8,7 @@
     "check": "tsc -p tsconfig.json --noEmit && eslint src test",
     "migrate": "npm run build && node dist/src/infrastructure/database/migrate.js",
     "test:unit": "vitest run test/unit",
-    "test:integration": "vitest run test/integration --passWithNoTests",
+    "test:integration": "vitest run test/integration --passWithNoTests --maxWorkers=1 --fileParallelism=false",
     "test:all": "npm run test:unit && npm run test:integration"
   },
   "dependencies": {
