@@ -40,3 +40,14 @@
 - Gate result: Compose config parsed; API/migration/web images built; API image reports user `node`, web image user `101`; API/shared checks passed.
 - `SPEC_DEVIATION`: the T4 healthcheck declarations and dependency conditions are present, but the API process cannot become healthy until T5 adds `server.ts`. Reason: the approved dependency chain defines T5 after T4. The complete live stack gate is mandatory in T5.
 - Adequacy: no tests are specified for infrastructure. Direct evidence covers image build, Compose validation and non-root users; database/API/web health wiring is declarative and startup evidence is deferred explicitly. No out-of-spec tests exist.
+
+## T5 — Bootstrap the Fastify API
+
+- Assumptions: liveness proves the process loop only; readiness executes `PostGIS_Version()`; health routes are exempt from rate limiting while all other routes are protected; internal failures do not expose implementation details.
+- Files: API config/database/http/server modules, `apps/api/test/integration/app.test.ts`, API package/lockfile, task metadata.
+- Success: environment validation fails before listen; live/ready success and dependency failure return exact statuses; validation/rate errors contain stable code and request ID; authorization/cookie/database URL values are redacted.
+- Gate: Full API plus complete Compose build/start/health verification to close the T4 sequencing deviation.
+- Gate result: API check passed; 15/15 unit and 10/10 PostGIS-backed integration tests passed (7 runtime + 4 migration); Compose reports db/API/web healthy; `/health/ready` returned `200` with PostGIS 3.4. The T4 startup deviation is closed.
+- Sufficiency evidence: invalid/ambient env → `apps/api/test/integration/app.test.ts:34` and `:38-48`; live/ready values → lines 64-67; dependency `503` envelope → lines 78-85; validation status/code/request ID → lines 101-105; rate limit status/code → lines 119-120; log secrets absent and redaction present → lines 148-150.
+- Necessity evidence: env assertions map to fail-fast container startup; lines 64-85 map to health semantics; lines 101-120 map to stable validation/rate errors; lines 148-150 map to TRIP-14 privacy. No test exceeds T5/TRIP-12/14.
+- Adequacy verdict: sufficient, non-shallow, necessary and conformant; Docker build reported dependency audit findings (one high/critical across the current tree), retained for dedicated dependency remediation rather than an unsafe forced upgrade.

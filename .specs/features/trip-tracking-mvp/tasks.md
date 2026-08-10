@@ -124,6 +124,8 @@ T22 → T23 → T24 → T25
 
 ### T5: Bootstrap the Fastify API
 
+**Status**: Complete (`feat(api): bootstrap secure Fastify runtime`)
+
 **What**: Create config validation, Pino redaction, CORS/helmet/rate-limit, error envelope and live/ready health routes.
 **Where**: `apps/api/src/`
 **Depends on**: T4
