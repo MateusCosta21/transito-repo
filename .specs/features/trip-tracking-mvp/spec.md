@@ -186,7 +186,7 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 | TRIP-06 | Calcular métricas | Complete (T14) |
 | TRIP-07 | Finalizar de forma transacional/idempotente | Complete (T14) |
 | TRIP-08 | Gerar resumo determinístico | Complete (T14) |
-| TRIP-09 | Exibir detalhe e timeline | In Progress (T15) |
+| TRIP-09 | Exibir detalhe e timeline | Complete (T21) |
 | TRIP-10 | Histórico | Complete (T20) |
 | TRIP-11 | Deep link do Waze | Pending |
 | TRIP-12 | Docker/PostGIS/healthchecks | Pending |

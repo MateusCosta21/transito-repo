@@ -1,5 +1,16 @@
 # Execution Log
 
+## T21 — Build trip summary, map and timeline
+
+- Assumptions: detail is rendered exactly from persisted API fields; a resume event follows each stop except after the trip end; zero speed is unavailable for sparse trips and omitted rather than presented as a measured fact.
+- Files: detail page/timeline/test, page barrel, detail CSS, task/spec metadata and this log.
+- Success: complete/partial metrics, factual summary omission, marker inputs, chronological events, loading/404 and tile failure states are asserted.
+- Gate: Quick Web with strict web check.
+- Gate result: 49/49 web tests and strict check passed.
+- Sufficiency evidence: every complete metric/summary value at `TripDetailPage.test.tsx:29-30`; exact map inputs and chronological event names at `:31-32`; sparse omissions at `:36-37`; loading at `:40`; missing detail/action at `:43-44`; map failure with retained summary at `:48-49`.
+- Necessity evidence: all assertions map to T21/TRIP-08/09 complete, partial, loading, missing and tile-failure criteria; no unavailable data is fabricated.
+- Adequacy verdict: sufficient, non-shallow, necessary and component-matrix conformant; persisted values are asserted field-by-field and timeline semantics come only from persisted timestamps.
+
 ## T20 — Build trip history
 
 - Assumptions: API order is authoritative newest-first; pagination appends opaque-cursor pages; origin/destination coordinate fallbacks are factual and localized.

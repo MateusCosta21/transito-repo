@@ -311,6 +311,19 @@
   .empty-state { display: grid; gap: var(--space-md); max-width: 38rem; padding-top: var(--space-xl); border-top: 1px solid var(--sand-300); }
   .empty-state > p:not(.eyebrow) { color: var(--text-muted); }
   .secondary-button { width: fit-content; min-height: 44px; padding: var(--space-sm) var(--space-lg); border: 1px solid var(--text); background: transparent; color: var(--text); font-weight: 750; cursor: pointer; }
+  .trip-summary { display: grid; gap: var(--space-md); max-width: 48rem; padding: var(--space-xl) 0; border-block: 1px solid var(--sand-300); }
+  .trip-summary > p:last-child { color: var(--text-muted); font-size: 1.25rem; line-height: 1.45; }
+  .detail-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
+  .detail-metrics div { display: grid; gap: var(--space-xs); }
+  .detail-metrics span { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.07em; }
+  .detail-metrics strong { font-family: var(--font-display); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .timeline-section { display: grid; gap: var(--space-md); }
+  .trip-timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+  .trip-timeline li { display: grid; grid-template-columns: 4rem 1fr; gap: var(--space-lg); min-height: 4.5rem; }
+  .trip-timeline time { color: var(--accent); font-size: 0.875rem; font-weight: 750; }
+  .trip-timeline div { position: relative; display: grid; align-content: start; gap: var(--space-xs); padding: 0 0 var(--space-lg) var(--space-lg); border-left: 1px solid var(--sand-300); }
+  .trip-timeline div::before { position: absolute; top: 0.2rem; left: -0.3rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--accent); content: ''; }
+  .trip-timeline span { color: var(--text-muted); }
   .bottom-navigation {
     position: fixed;
     z-index: 10;

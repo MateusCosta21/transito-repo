@@ -1,23 +1,10 @@
-import { useParams } from 'react-router-dom';
 import { PageIntro } from '../components/PageIntro.js';
 
 export { HomePage } from '../pages/HomePage.js';
 export { StartTripPage } from '../pages/StartTripPage.js';
 export { ActiveTripPage } from '../pages/ActiveTripPage.js';
 export { TripsPage } from '../pages/TripsPage.js';
-
-export function TripDetailPage() {
-  const { id } = useParams();
-  return (
-    <div className="page">
-      <PageIntro
-        eyebrow={`Registro ${id ?? ''}`}
-        title="Detalhes da viagem"
-        description="Mapa, métricas, resumo e timeline ocuparão este registro persistido."
-      />
-    </div>
-  );
-}
+export { TripDetailPage } from '../pages/TripDetailPage.js';
 
 export function SettingsPage() {
   return (

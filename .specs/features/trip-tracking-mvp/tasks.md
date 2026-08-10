@@ -364,6 +364,8 @@ T22 → T23 → T24 → T25
 
 ### T21: Build trip summary, map and timeline
 
+**Status**: Complete (`feat(web): add trip summary and timeline`)
+
 **What**: Implement persisted trip detail with metrics, factual summary, map markers and chronological stop/resume timeline.
 **Where**: `apps/web/src/pages/TripDetailPage.tsx`, timeline component
 **Depends on**: T20
