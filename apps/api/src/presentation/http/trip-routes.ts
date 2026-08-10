@@ -1,9 +1,10 @@
-import { LOCATION_BATCH_LIMIT, recordLocationsRequestSchema, startTripRequestSchema } from '@trip/shared';
+import { LOCATION_BATCH_LIMIT, paginationQuerySchema, recordLocationsRequestSchema, startTripRequestSchema } from '@trip/shared';
 import type { FastifyInstance } from 'fastify';
 
 import { GetActiveTripService, StartTripService, TripOperationError } from '../../application/trips/start-trip.js';
 import { RecordLocationsService } from '../../application/trips/record-locations.js';
 import { FinishTripService } from '../../application/trips/finish-trip.js';
+import { GetTripDetailService, ListTripsService } from '../../application/trips/read-trips.js';
 import type { TripRepository } from '../../application/trips/trip-repository.js';
 
 export function registerTripRoutes(app: FastifyInstance, repository: TripRepository): void {
@@ -11,6 +12,8 @@ export function registerTripRoutes(app: FastifyInstance, repository: TripReposit
   const getActiveTrip = new GetActiveTripService(repository);
   const recordLocations = new RecordLocationsService(repository);
   const finishTrip = new FinishTripService(repository);
+  const listTrips = new ListTripsService(repository);
+  const getTripDetail = new GetTripDetailService(repository);
 
   app.post('/api/v1/trips', async (request, reply) => {
     const parsed = startTripRequestSchema.safeParse(request.body);
@@ -23,6 +26,18 @@ export function registerTripRoutes(app: FastifyInstance, repository: TripReposit
   app.get('/api/v1/trips/active', async (_request, reply) => {
     const trip = await getActiveTrip.execute();
     return trip ? reply.status(200).send(trip) : reply.status(204).send();
+  });
+
+  app.get('/api/v1/trips', async (request, reply) => {
+    const parsed = paginationQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      throw new TripOperationError(400, 'VALIDATION_ERROR', 'A paginação é inválida.');
+    }
+    return reply.status(200).send(await listTrips.execute(parsed.data));
+  });
+
+  app.get<{ Params: { id: string } }>('/api/v1/trips/:id', async (request, reply) => {
+    return reply.status(200).send(await getTripDetail.execute(request.params.id));
   });
 
   app.post<{ Params: { id: string } }>('/api/v1/trips/:id/locations', async (request, reply) => {

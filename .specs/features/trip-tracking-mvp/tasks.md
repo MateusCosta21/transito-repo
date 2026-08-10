@@ -274,6 +274,8 @@ T22 → T23 → T24 → T25
 
 ### T15: Add trip history and detail endpoints
 
+**Status**: Complete (`feat(api): expose trip history and details`)
+
 **What**: Implement paginated list and complete detail controllers/routes.
 **Where**: `apps/api/src/application/trips/read-trips.ts`, corresponding routes
 **Depends on**: T14
