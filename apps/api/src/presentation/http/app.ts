@@ -27,8 +27,18 @@ interface BuildAppOptions {
   loggerStream?: DestinationStream;
 }
 
-function isValidationError(error: Error & { validation?: unknown }): boolean {
-  return Array.isArray(error.validation);
+interface HttpErrorDetails {
+  statusCode?: number;
+  validation?: unknown;
+}
+
+function errorDetails(error: unknown): HttpErrorDetails {
+  if (typeof error !== 'object' || error === null) return {};
+  const candidate = error as Record<string, unknown>;
+  return {
+    ...(typeof candidate.statusCode === 'number' ? { statusCode: candidate.statusCode } : {}),
+    ...(Array.isArray(candidate.validation) ? { validation: candidate.validation } : {}),
+  };
 }
 
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
@@ -81,8 +91,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       });
       return;
     }
-    const validationError = isValidationError(error);
-    const statusCode = validationError ? 400 : (error.statusCode ?? 500);
+    const details = errorDetails(error);
+    const validationError = Array.isArray(details.validation);
+    const statusCode = validationError ? 400 : (details.statusCode ?? 500);
     const code = validationError
       ? 'VALIDATION_ERROR'
       : statusCode === 429
@@ -98,7 +109,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
             ? 'Muitas requisições. Tente novamente em instantes.'
             : 'Não foi possível concluir a requisição.',
         requestId: request.id,
-        ...(validationError ? { details: error.validation } : {}),
+        ...(validationError ? { details: details.validation } : {}),
       },
     });
   });

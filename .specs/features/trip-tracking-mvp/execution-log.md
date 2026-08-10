@@ -1,5 +1,12 @@
 # Execution Log
 
+## Cross-cutting security remediation
+
+- Trigger: the T5/T6 Docker build audit reported vulnerable direct versions of Fastify, React Router and Vitest.
+- Changes: Fastify `5.11.3`, React Router DOM `7.18.2`, Vitest `3.2.7`; Fastify 5.11's `unknown` error contract is narrowed without `any` before status/validation access.
+- Gate result: `npm audit --json` reports 0 vulnerabilities; API 26/26 unit + 35/35 PostGIS integration, web 16/16 unit, shared/API/web checks and web production build all pass.
+- Adequacy: patch/minor-compatible dependency remediation only; no feature behavior or test assertions changed.
+
 ## T1 — Configure the monorepo and quality baseline
 
 - Assumptions: npm 10 workspaces are the package boundary; Node 20 is the runtime baseline; `.env.example` contains non-secret development placeholders and documents canonical units.
