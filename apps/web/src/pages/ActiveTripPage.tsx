@@ -9,6 +9,7 @@ import { useActiveTrip } from '../features/trips/queries.js';
 import { tripApi, type TripApi } from '../infrastructure/api/trip-api-client.js';
 import { createLocationProvider } from '../infrastructure/location/index.js';
 import type { LocationProvider, LocationWatch } from '../infrastructure/location/location-provider.js';
+import { clearActiveDestination, openWaze, readActiveDestination } from '../features/trips/waze.js';
 
 const tracking = { intervalMs: 10_000, minimumDistanceM: 10, maximumAccuracyM: 50, timeoutMs: 15_000 };
 const defaultProvider = createLocationProvider(); const defaultQueue = new LocalPointQueue();
@@ -48,12 +49,13 @@ export function ActiveTripPage({ api = tripApi, locationProvider = defaultProvid
   async function finish() {
     if (!snapshot) return; setFinishing(true);
     try { if (watchRef.current) { await watchRef.current.stop(); watchRef.current = null; }
-      const result = await api.finishTrip(snapshot.tripId); void navigate(`/trips/${result.tripId}`, { replace: true });
+      const result = await api.finishTrip(snapshot.tripId); clearActiveDestination(snapshot.tripId); void navigate(`/trips/${result.tripId}`, { replace: true });
     } catch { setCaptureError('Não conseguimos finalizar. Seus pontos continuam guardados; tente novamente.'); setFinishing(false); }
   }
 
   if (query.isLoading || !snapshot) return <div className="page"><PageIntro eyebrow="Na estrada" title="Viagem em andamento" /><p role="status">{query.isLoading ? 'Reabrindo viagem ativa…' : 'Nenhuma viagem está em andamento.'}</p>{!query.isLoading ? <Link to="/start">Iniciar uma viagem</Link> : null}</div>;
   const liveDuration = Math.max(snapshot.metrics.totalDurationMs, clock - Date.parse(snapshot.startedAt));
+  const destination = readActiveDestination(snapshot.tripId);
   return <div className="page active-trip-page"><PageIntro eyebrow="Na estrada" title="Viagem em andamento" description="Somente pontos aceitos pela API desenham este caminho." />
     <section className="live-readout" aria-label="Métricas da viagem"><div><span>Tempo</span><strong>{duration(liveDuration)}</strong></div><div><span>Distância</span><strong>{distance(snapshot.metrics.distanceMeters)}</strong></div>
       <div><span>Em movimento</span><strong>{duration(snapshot.metrics.movingDurationMs)}</strong></div><div><span>Parado</span><strong>{duration(snapshot.metrics.stoppedDurationMs)}</strong></div><div><span>Paradas</span><strong>{snapshot.metrics.stopCount}</strong></div></section>
@@ -61,6 +63,6 @@ export function ActiveTripPage({ api = tripApi, locationProvider = defaultProvid
     {mapFailed ? <p role="status" className="notice">O mapa está indisponível. A captura e as métricas continuam funcionando.</p> : null}
     <div className="trip-status-strip"><p><strong>Captura em primeiro plano</strong><br />No navegador, mantenha esta tela aberta.</p><p><strong>{online ? 'Sincronização ativa' : 'Sem conexão'}</strong><br />{pending} {pending === 1 ? 'ponto pendente' : 'pontos pendentes'}.</p></div>
     {captureError ? <p role="alert" className="error-message">{captureError}</p> : null}
-    <button className="finish-button" disabled={finishing} onClick={() => void finish()}>{finishing ? 'Finalizando registro…' : 'Finalizar viagem'}</button>
+    <div className="active-actions">{destination ? <button className="secondary-button" onClick={() => openWaze(destination)}>Abrir destino no Waze</button> : null}<button className="finish-button" disabled={finishing} onClick={() => void finish()}>{finishing ? 'Finalizando registro…' : 'Finalizar viagem'}</button></div>
   </div>;
 }

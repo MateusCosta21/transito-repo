@@ -379,6 +379,8 @@ T22 → T23 → T24 → T25
 
 ### T22: Add settings, theme and Waze integration
 
+**Status**: Complete (`feat(web): add settings theme and Waze navigation`)
+
 **What**: Add persisted light/dark/system theme, tracking/privacy explanation and encoded Waze deep-link helper/action.
 **Where**: `apps/web/src/pages/SettingsPage.tsx`, theme provider, Waze helper
 **Depends on**: T21

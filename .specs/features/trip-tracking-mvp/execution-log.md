@@ -1,5 +1,16 @@
 # Execution Log
 
+## T22 — Add settings, theme and Waze integration
+
+- Assumptions: theme preference key is `trip-theme`; `system` follows `prefers-color-scheme`; Waze opens through a pure URL/action with no trip API dependency; active destination is retained locally after successful start solely for navigation.
+- Files: theme provider/tests, settings page/test, Waze helper/test, active/start integration, main/page barrel, theme/settings CSS, task/spec metadata and this log.
+- Success: light/dark/system behavior and persistence, disclosed tracking/privacy/background values, exact encoded Waze URL and trip-state-independent opening are asserted; phase Build gate passes.
+- Gate: Build plus all web tests and audit.
+- Gate result: 55/55 web tests, strict check and production build passed; `npm audit` remains 0 vulnerabilities.
+- Sufficiency evidence: explicit dark/light persistence and applied state at `ThemeProvider.test.tsx:13-14`; restored system-dark state at `:18-19`; exact encoded URL/opener contract at `waze.test.ts:7,12`; active Waze opening with no finish/state transition at `ActiveTripPage.test.tsx:76-79`; all tracking/privacy/background values and dark selection at `SettingsPage.test.tsx:11-14`.
+- Necessity evidence: assertions map 1:1 to TRIP-11/15 and T22 modes/settings/action; active-state preservation observes the real page and finish mutation boundary.
+- Adequacy verdict: sufficient, non-shallow, necessary and component-matrix conformant; dark mode uses tinted asphalt/sand tokens rather than generic neon styling.
+
 ## T21 — Build trip summary, map and timeline
 
 - Assumptions: detail is rendered exactly from persisted API fields; a resume event follows each stop except after the trip end; zero speed is unavailable for sparse trips and omitted rather than presented as a measured fact.

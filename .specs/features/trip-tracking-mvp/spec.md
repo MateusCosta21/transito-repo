@@ -188,11 +188,11 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 | TRIP-08 | Gerar resumo determinístico | Complete (T14) |
 | TRIP-09 | Exibir detalhe e timeline | Complete (T21) |
 | TRIP-10 | Histórico | Complete (T20) |
-| TRIP-11 | Deep link do Waze | Pending |
+| TRIP-11 | Deep link do Waze | Complete (T22) |
 | TRIP-12 | Docker/PostGIS/healthchecks | Pending |
 | TRIP-13 | Abstração web/Capacitor/background | Pending |
 | TRIP-14 | Validação, erros e logs | Pending |
-| TRIP-15 | Configurações e tema | Pending |
+| TRIP-15 | Configurações e tema | Complete (T22) |
 
 **Coverage:** 15 requisitos, 0 mapeados a tarefas, 15 pendentes.
 

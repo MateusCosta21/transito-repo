@@ -8,6 +8,7 @@ import type { LocalPointQueue } from '../features/trips/local-point-queue.js';
 import type { TripApi } from '../infrastructure/api/trip-api-client.js';
 import type { LocationProvider, LocationWatch } from '../infrastructure/location/location-provider.js';
 import { ActiveTripPage } from './ActiveTripPage.js';
+import { storeActiveDestination } from '../features/trips/waze.js';
 
 vi.mock('../components/TripMap.js', () => ({ TripMap: ({ onTileError, points }: { onTileError: () => void; points: unknown[] }) =>
   <div data-testid="map" data-points={points.length}><button onClick={onTileError}>Falhar mapa</button></div> }));
@@ -67,6 +68,15 @@ describe('ActiveTripPage', () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
     setup([point]); window.dispatchEvent(new Event('offline'));
     expect(await screen.findByText('Sem conexão')).toBeVisible(); expect(screen.getByText('1 ponto pendente.')).toBeVisible();
-    Object.defineProperty(navigator, 'onLine', { configurable: true, value: original });
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: original }); window.dispatchEvent(new Event('online'));
+  });
+
+  it('opens Waze while the trip remains active and untouched', async () => {
+    storeActiveDestination(base.tripId, { latitude: -3.719, longitude: -38.468 });
+    const opener = vi.spyOn(window, 'open').mockImplementation(() => null); const { finishTrip } = setup(); await screen.findByText('1,25 km');
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir destino no Waze' }));
+    expect(opener).toHaveBeenCalledWith('https://waze.com/ul?ll=-3.719%2C-38.468&navigate=yes&utm_source=diario_de_estrada', '_blank', 'noopener,noreferrer');
+    expect(finishTrip).not.toHaveBeenCalled(); expect(screen.getByRole('heading', { name: 'Viagem em andamento' })).toBeVisible();
+    localStorage.clear(); opener.mockRestore();
   });
 });

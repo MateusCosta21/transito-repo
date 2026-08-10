@@ -6,6 +6,7 @@ import { TripTimeline } from '../components/TripTimeline.js';
 import { useTripDetail } from '../features/trips/queries.js';
 import { tripApi, type TripApi } from '../infrastructure/api/trip-api-client.js';
 import { useState } from 'react';
+import { openWaze } from '../features/trips/waze.js';
 
 const metricDuration = (milliseconds: number) => { const seconds = Math.floor(milliseconds / 1000); return `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; };
 const number = (value: number, digits = 1) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: digits }).format(value);
@@ -27,6 +28,7 @@ export function TripDetailPage({ api = tripApi }: { api?: TripApi }) {
     <TripMap finished points={trip.acceptedPoints} stops={trip.stops} onTileError={() => setMapFailed(true)} />
     {mapFailed ? <p role="status" className="notice">Mapa indisponível. Todos os dados textuais deste registro continuam acessíveis.</p> : null}
     <section className="timeline-section"><p className="eyebrow">Linha do tempo</p><h2>Como a viagem aconteceu</h2><TripTimeline trip={trip} /></section>
+    {trip.destination ? <button className="secondary-button" onClick={() => openWaze(trip.destination!)}>Abrir destino no Waze</button> : null}
     <Link className="text-link" to="/trips">← Voltar às minhas viagens</Link>
   </div>;
 }

@@ -47,6 +47,16 @@
     --space-2xl: 3rem;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
+  :root[data-theme='dark'] {
+    --surface: oklch(20% 0.014 63);
+    --surface-raised: oklch(24% 0.018 63);
+    --text: oklch(93% 0.03 78);
+    --text-muted: oklch(76% 0.035 73);
+    --sand-100: oklch(27% 0.025 66);
+    --sand-300: oklch(42% 0.035 68);
+    --accent: oklch(75% 0.16 53);
+    --focus: oklch(80% 0.15 55);
+  }
 }
 
 @layer base {
@@ -299,6 +309,8 @@
   .trip-status-strip strong { color: var(--text); }
   .notice { padding: var(--space-md); background: var(--sand-100); color: var(--text-muted); }
   .finish-button { min-height: 3.5rem; border: 1px solid var(--text); background: transparent; color: var(--text); font-weight: 750; cursor: pointer; }
+  .active-actions { display: grid; gap: var(--space-md); }
+  .active-actions .finish-button { width: 100%; }
   .trip-list { display: grid; gap: 0; }
   .trip-card { display: grid; gap: var(--space-lg); padding: var(--space-xl) 0; border-top: 1px solid var(--sand-300); animation: page-enter 480ms var(--ease-out) both; animation-delay: calc(var(--i) * 45ms); }
   .trip-card h2 { margin-top: var(--space-xs); }
@@ -324,6 +336,16 @@
   .trip-timeline div { position: relative; display: grid; align-content: start; gap: var(--space-xs); padding: 0 0 var(--space-lg) var(--space-lg); border-left: 1px solid var(--sand-300); }
   .trip-timeline div::before { position: absolute; top: 0.2rem; left: -0.3rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--accent); content: ''; }
   .trip-timeline span { color: var(--text-muted); }
+  .theme-options { display: grid; gap: 0; margin: 0; padding: 0; border: 0; }
+  .theme-options legend { margin-bottom: var(--space-md); font-family: var(--font-display); font-size: 1.5rem; font-weight: 750; }
+  .theme-options label { display: grid; grid-template-columns: 2rem 1fr; align-items: center; min-height: 4.5rem; border-top: 1px solid var(--sand-300); cursor: pointer; }
+  .theme-options input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+  .theme-options span { display: grid; }
+  .theme-options small, .settings-section > p:last-child { color: var(--text-muted); }
+  .settings-section { display: grid; gap: var(--space-md); max-width: 48rem; padding-top: var(--space-xl); border-top: 1px solid var(--sand-300); }
+  .settings-section dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-md); margin: 0; }
+  .settings-section dt { color: var(--text-muted); font-size: 0.75rem; }
+  .settings-section dd { margin: 0; font-weight: 750; }
   .bottom-navigation {
     position: fixed;
     z-index: 10;
