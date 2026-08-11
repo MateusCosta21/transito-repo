@@ -70,7 +70,7 @@ export function StartTripPage({
       }
       if (locationProvider.supportsBackground) {
         const destination = await resolvedDestination;
-        const trip = await mutation.mutateAsync({ destination, firstLocation });
+        const trip = await api.startTrip({ destination, firstLocation });
         storeActiveDestination(trip.tripId, destination);
         void navigate('/active', { replace: true, state: { launchWaze: true } });
         return;
