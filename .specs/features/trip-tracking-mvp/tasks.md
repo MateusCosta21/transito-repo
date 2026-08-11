@@ -506,6 +506,19 @@ T22 → T23 → T24 → T25
 **Gate**: Build
 **Commit**: `feat(tracking): capture Android location in background`
 
+### T31: Start on movement and finish on arrival
+
+**Status**: Complete (`feat(trips): automate native trip lifecycle`)
+
+**What**: Resolve the typed address through Android native geocoding, open Waze while the trip is still prepared, create the active trip only after coherent vehicle movement and finish after a precise low-speed destination point.
+**Where**: lifecycle rules/tests, start/active pages, native destination resolver and Android bridge
+**Depends on**: T30
+**Requirement**: TRIP-01, TRIP-06, TRIP-07, TRIP-11, TRIP-13
+**Done when**: 4.3 km/h stationary jitter never starts a trip; coherent movement does; exact resolved coordinates are persisted; Waze opens before API creation; arrival within 60 m at up to 2 m/s finishes after persisting the point; manual finish remains.
+**Tests**: lifecycle unit tests, start/active component tests, full web gate and native Android assembly
+**Gate**: Full Browser + Android build
+**Commit**: `feat(trips): automate native trip lifecycle`
+
 ## Phase Execution Map
 
 ```text

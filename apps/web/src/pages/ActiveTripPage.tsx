@@ -13,6 +13,7 @@ import type {
   LocationWatch,
 } from '../infrastructure/location/location-provider.js';
 import { clearActiveDestination, openWaze, readActiveDestination } from '../features/trips/waze.js';
+import { confirmsArrival } from '../features/trips/trip-lifecycle.js';
 
 const tracking = {
   intervalMs: 10_000,
@@ -70,6 +71,8 @@ export function ActiveTripPage({
     if (!trip) return;
     const tripId = trip.tripId;
     let disposed = false;
+    let autoFinishing = false;
+    const activeDestination = readActiveDestination(tripId);
     let latestRecordedAt = trip.acceptedPoints.at(-1)?.recordedAt ?? trip.startedAt;
     const accept = async (sample: LocationSample) => {
       if (sample.accuracyM > tracking.maximumAccuracyM) return;
@@ -88,6 +91,23 @@ export function ActiveTripPage({
       if (current) {
         latestRecordedAt = current.acceptedPoints.at(-1)?.recordedAt ?? latestRecordedAt;
         setSnapshot(current);
+      }
+      if (
+        !autoFinishing &&
+        activeDestination?.latitude !== undefined &&
+        activeDestination.longitude !== undefined &&
+        confirmsArrival(sample, {
+          latitude: activeDestination.latitude,
+          longitude: activeDestination.longitude,
+        })
+      ) {
+        autoFinishing = true;
+        setFinishing(true);
+        await watchRef.current?.stop();
+        watchRef.current = null;
+        const result = await api.finishTrip(tripId);
+        clearActiveDestination(tripId);
+        void navigate(`/trips/${result.tripId}`, { replace: true });
       }
     };
     void queue.list(tripId).then((items) => setPending(items.length));

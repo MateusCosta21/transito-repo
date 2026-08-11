@@ -100,6 +100,7 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 2. WHEN a finalização é repetida THEN o sistema SHALL retornar o mesmo resultado final sem duplicar paradas ou resumo.
 3. WHEN a viagem não possui pontos suficientes para um segmento THEN distância e velocidades SHALL ser zero e o resumo SHALL omitir afirmações indisponíveis.
 4. WHEN o detalhe é exibido THEN a tela SHALL mostrar início, fim, duração, movimento, parada, distância, velocidades, número de paradas, mapa com início/trajeto/paradas/fim e timeline cronológica.
+5. WHEN o APK recebe um ponto com accuracy de até 30 m, velocidade de até 2 m/s e distância de até 60 m do destino resolvido THEN o sistema SHALL persistir o ponto e finalizar automaticamente; a ação manual SHALL permanecer disponível.
 
 **Independent Test**: finalizar uma fixture e comparar resposta, banco, resumo, mapa e timeline.
 

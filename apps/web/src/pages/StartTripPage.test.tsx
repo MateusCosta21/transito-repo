@@ -7,6 +7,8 @@ import { ApiError, type TripApi } from '../infrastructure/api/trip-api-client.js
 import type { LocationProvider } from '../infrastructure/location/location-provider.js';
 import { LocationError } from '../infrastructure/location/location-provider.js';
 import { StartTripPage } from './StartTripPage.js';
+import type { DestinationResolver } from '../infrastructure/location/destination-resolver.js';
+import type { openWaze } from '../features/trips/waze.js';
 
 const point = {
   clientPointId: '00000000-0000-4000-8000-000000000001',
@@ -35,6 +37,10 @@ const snapshot = {
 function setup(
   apiOverrides: Partial<TripApi> = {},
   providerOverrides: Partial<LocationProvider> = {},
+  nativeOptions: {
+    resolver?: DestinationResolver;
+    navigateToDestination?: typeof openWaze;
+  } = {},
 ) {
   const startTrip = vi.fn().mockResolvedValue(snapshot);
   const getCurrentPosition = vi.fn().mockResolvedValue(point);
@@ -57,7 +63,10 @@ function setup(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/start']}>
         <Routes>
-          <Route path="/start" element={<StartTripPage api={api} locationProvider={provider} />} />
+          <Route
+            path="/start"
+            element={<StartTripPage api={api} locationProvider={provider} {...nativeOptions} />}
+          />
           <Route path="/active" element={<h1>Viagem em andamento</h1>} />
         </Routes>
       </MemoryRouter>
@@ -152,6 +161,55 @@ describe('StartTripPage', () => {
       destination: { label: 'Praia do Futuro, Fortaleza - CE' },
       firstLocation: coarsePoint,
     });
+  });
+
+  it('opens Waze first and starts the native trip only after confirmed movement', async () => {
+    let emit: (sample: typeof point) => void = () => undefined;
+    const stop = vi.fn().mockResolvedValue(undefined);
+    const watch = vi.fn((_options, onSample: typeof emit) => {
+      emit = onSample;
+      return Promise.resolve({ stop });
+    });
+    const resolver = {
+      resolve: vi.fn().mockResolvedValue({
+        label: 'Praia do Futuro, Fortaleza - CE',
+        latitude: -3.72,
+        longitude: -38.46,
+      }),
+    };
+    const navigateToDestination = vi.fn().mockResolvedValue(undefined);
+    const { startTrip } = setup(
+      {},
+      { platform: 'capacitor', supportsBackground: true, watch },
+      { resolver, navigateToDestination },
+    );
+    fillDestination();
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Waze' }));
+    expect(
+      await screen.findByText(/O registro começa quando o carro realmente se mover/),
+    ).toBeVisible();
+    expect(navigateToDestination).toHaveBeenCalledWith({
+      label: 'Praia do Futuro, Fortaleza - CE',
+    });
+    expect(startTrip).not.toHaveBeenCalled();
+
+    emit({ ...point, longitude: -38.51996, recordedAt: '2026-08-10T12:00:10.000Z' });
+    await waitFor(() => expect(startTrip).not.toHaveBeenCalled());
+    emit({ ...point, longitude: -38.5195, recordedAt: '2026-08-10T12:00:20.000Z' });
+    await screen.findByRole('heading', { name: 'Viagem em andamento' });
+    expect(startTrip).toHaveBeenCalledWith({
+      destination: {
+        label: 'Praia do Futuro, Fortaleza - CE',
+        latitude: -3.72,
+        longitude: -38.46,
+      },
+      firstLocation: {
+        ...point,
+        longitude: -38.51996,
+        recordedAt: '2026-08-10T12:00:10.000Z',
+      },
+    });
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 
   it.each([

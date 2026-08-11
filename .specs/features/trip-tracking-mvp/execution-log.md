@@ -1,5 +1,13 @@
 # Execution Log
 
+## T28–T31 — Native driving lifecycle correction
+
+- User evidence: the APK incurred a browser-style Waze handoff, marked the trip active before driving, required manual arrival and reported 4.3 km/h while stationary.
+- Metrics: displacement must exceed both 10 m and combined positional uncertainty before contributing distance or speed; the exact 1.19 m/s stationary fixture produces zero distance/average/maximum speed.
+- Native flow: Android opens installed Waze through `waze://`, keeps a foreground-service GPS notification, patches fetch through native HTTP, resolves the typed address through Android Geocoder and creates the API trip only after coherent movement of at least 15 m and 1.5 m/s.
+- Arrival: an accepted point with accuracy at most 30 m, speed at most 2 m/s and distance at most 60 m from the resolved destination is persisted before idempotent automatic finalization; manual finish remains.
+- Evidence: API metric tests 32/32; web 72/72; strict API/web checks and builds passed; dependency audit remained zero; Capacitor sync discovered all three native plugins; Android debug assembly with API 35/JDK 21 completed 168 tasks successfully.
+
 ## T27 — Isolated HTTPS VPS deployment
 
 - Discovery: Ubuntu 24.04 VPS with 1 vCPU, 4 GB RAM and 43 GB free already runs the unrelated `petfind` Compose stack on port 80; its containers and files remain untouched.

@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 
 import { PageIntro } from '../components/PageIntro.js';
@@ -10,7 +10,13 @@ import {
   LocationError,
   type LocationProvider,
 } from '../infrastructure/location/location-provider.js';
-import { storeActiveDestination } from '../features/trips/waze.js';
+import { openWaze, storeActiveDestination } from '../features/trips/waze.js';
+import { confirmsVehicleMovement } from '../features/trips/trip-lifecycle.js';
+import {
+  destinationResolver,
+  type DestinationResolver,
+} from '../infrastructure/location/destination-resolver.js';
+import type { LocationWatch } from '../infrastructure/location/location-provider.js';
 
 const trackingOptions = {
   intervalMs: 10_000,
@@ -25,15 +31,28 @@ const invalidLocationMessage =
 export function StartTripPage({
   api = tripApi,
   locationProvider = createLocationProvider(),
+  resolver = destinationResolver,
+  navigateToDestination = openWaze,
 }: {
   api?: TripApi;
   locationProvider?: LocationProvider;
+  resolver?: DestinationResolver;
+  navigateToDestination?: typeof openWaze;
 }) {
   const navigate = useNavigate();
   const active = useActiveTrip(api);
   const mutation = useStartTrip(api);
   const [error, setError] = useState('');
   const [locating, setLocating] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const preparationWatch = useRef<LocationWatch | null>(null);
+
+  useEffect(
+    () => () => {
+      if (preparationWatch.current) void preparationWatch.current.stop();
+    },
+    [],
+  );
 
   if (active.data) return <Navigate replace to="/active" />;
 
@@ -55,6 +74,44 @@ export function StartTripPage({
       const firstLocation = await locationProvider.getCurrentPosition(trackingOptions);
       if (!Number.isFinite(firstLocation.accuracyM) || firstLocation.accuracyM <= 0) {
         setError(invalidLocationMessage);
+        return;
+      }
+      if (locationProvider.supportsBackground) {
+        const resolvedDestination = resolver.resolve(label);
+        let previous = firstLocation;
+        let starting = false;
+        setPreparing(true);
+        preparationWatch.current = await locationProvider.watch(
+          trackingOptions,
+          (sample) => {
+            if (starting || !confirmsVehicleMovement(previous, sample)) {
+              previous = sample;
+              return;
+            }
+            starting = true;
+            const firstMovingLocation = previous;
+            void (async () => {
+              const destination = await resolvedDestination;
+              await preparationWatch.current?.stop();
+              preparationWatch.current = null;
+              const trip = await mutation.mutateAsync({
+                destination,
+                firstLocation: firstMovingLocation,
+              });
+              storeActiveDestination(trip.tripId, destination);
+              void navigate('/active', { replace: true });
+            })().catch((cause: unknown) => {
+              starting = false;
+              setError(
+                cause instanceof Error
+                  ? 'O movimento foi detectado, mas não conseguimos iniciar. Volte ao aplicativo e tente novamente.'
+                  : invalidLocationMessage,
+              );
+            });
+          },
+          (locationError) => setError(locationError.message),
+        );
+        await navigateToDestination({ label });
         return;
       }
       const destination = { label };
@@ -102,8 +159,23 @@ export function StartTripPage({
             {error}
           </p>
         ) : null}
-        <button className="primary-button" disabled={locating || mutation.isPending} type="submit">
-          {locating ? 'Buscando sinal GPS…' : 'Começar registro'}
+        {preparing ? (
+          <p role="status" className="notice">
+            <strong>Pronto para sair.</strong> O registro começa quando o carro realmente se mover.
+          </p>
+        ) : null}
+        <button
+          className="primary-button"
+          disabled={locating || preparing || mutation.isPending}
+          type="submit"
+        >
+          {locating
+            ? 'Buscando sinal GPS…'
+            : preparing
+              ? 'Aguardando movimento…'
+              : locationProvider.supportsBackground
+                ? 'Abrir Waze'
+                : 'Começar registro'}
         </button>
       </form>
     </div>

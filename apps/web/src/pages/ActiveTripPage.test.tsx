@@ -228,6 +228,28 @@ describe('ActiveTripPage', () => {
     window.dispatchEvent(new Event('online'));
   });
 
+  it('finishes automatically after a precise low-speed destination point is persisted', async () => {
+    storeActiveDestination(base.tripId, {
+      label: 'Destino',
+      latitude: point.latitude,
+      longitude: point.longitude,
+    });
+    const { emit, finishTrip, stop } = setup();
+    await screen.findByText('1,25 km');
+    const arrival = {
+      ...point,
+      clientPointId: '00000000-0000-4000-8000-000000000050',
+      recordedAt: '2026-08-10T12:00:10.000Z',
+      speedMps: 0,
+    };
+    delete (arrival as Partial<typeof point>).id;
+    act(() => emit(arrival));
+    await screen.findByRole('heading', { name: 'Registro finalizado' });
+    expect(finishTrip).toHaveBeenCalledWith(base.tripId);
+    expect(stop).toHaveBeenCalledTimes(1);
+    localStorage.clear();
+  });
+
   it('opens Waze while the trip remains active and untouched', async () => {
     storeActiveDestination(base.tripId, { label: 'Praia do Futuro, Fortaleza - CE' });
     const opener = vi.spyOn(window, 'open').mockImplementation(() => null);

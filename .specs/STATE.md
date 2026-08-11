@@ -77,10 +77,10 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Execute — T27 complete; APK packaging is next
-- **Completed**: T1–T27, including an isolated live HTTPS deployment at `diario-estrada.187-77-247-211.sslip.io`
+- **Phase / Task**: Execute — T31 implementation complete; deploy/release verification in progress
+- **Completed**: T1–T31, including stationary noise suppression, direct Waze launch, Android background capture and automatic native lifecycle
 - **In-progress** (file:line): none
-- **Next step**: build the Android APK with the production API endpoint, install it on a physical device and validate foreground GPS
+- **Next step**: deploy the correction, publish the replacement APK and run physical-device acceptance
 - **Blockers**: none
 - **Uncommitted files**: none before this handoff update
 - **Branch**: `main`
