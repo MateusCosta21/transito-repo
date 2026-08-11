@@ -177,7 +177,11 @@ describe('StartTripPage', () => {
         longitude: -38.46,
       }),
     };
-    const navigateToDestination = vi.fn().mockResolvedValue(undefined);
+    let confirmNavigationOpened: () => void = () => undefined;
+    const navigationOpened = new Promise<void>((resolve) => {
+      confirmNavigationOpened = resolve;
+    });
+    const navigateToDestination = vi.fn().mockReturnValue(navigationOpened);
     const { startTrip } = setup(
       {},
       { platform: 'capacitor', supportsBackground: true, watch },
@@ -196,6 +200,8 @@ describe('StartTripPage', () => {
     emit({ ...point, longitude: -38.51996, recordedAt: '2026-08-10T12:00:10.000Z' });
     await waitFor(() => expect(startTrip).not.toHaveBeenCalled());
     emit({ ...point, longitude: -38.5195, recordedAt: '2026-08-10T12:00:20.000Z' });
+    await waitFor(() => expect(startTrip).not.toHaveBeenCalled());
+    confirmNavigationOpened();
     await screen.findByRole('heading', { name: 'Viagem em andamento' });
     expect(startTrip).toHaveBeenCalledWith({
       destination: {

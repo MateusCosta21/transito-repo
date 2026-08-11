@@ -532,6 +532,19 @@ T22 → T23 → T24 → T25
 **Gate**: Quick Web plus strict check/build
 **Commit**: `fix(trips): verify arrival persistence before finishing`
 
+### T33: Serialize native navigation before API trip creation
+
+**Status**: Complete (`fix(trips): await Waze before creating trip`)
+
+**What**: Hold a detected movement behind an explicit navigation-open barrier and stop the preparation watch if Waze launch fails.
+**Where**: start-trip page and deferred-navigation component fixture
+**Depends on**: T32
+**Requirement**: TRIP-01, TRIP-11
+**Done when**: movement emitted while the Waze promise is pending cannot call the start API; resolving Waze releases the same movement into exact trip creation.
+**Tests**: native start component test with a deferred Waze promise
+**Gate**: Quick Web plus strict check/build
+**Commit**: `fix(trips): await Waze before creating trip`
+
 ## Phase Execution Map
 
 ```text

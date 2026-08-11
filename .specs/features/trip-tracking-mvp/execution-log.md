@@ -1,5 +1,11 @@
 # Execution Log
 
+## T33 — Serialize Waze launch before trip creation
+
+- Verifier finding: the background watch was registered before awaiting Waze, allowing an unusually fast movement callback to create the API trip while the native launcher promise was still pending.
+- Correction: movement waits on an explicit navigation-open barrier; a failed launcher stops the preparation watch and never releases API creation.
+- Evidence: the native component test holds Waze on a deferred promise, emits coherent movement, asserts zero start calls, then resolves navigation and asserts the exact trip payload.
+
 ## T32 — Verify arrival persistence before automatic finish
 
 - Verifier finding: a successful queue flush acknowledges both accepted and rejected point IDs, while the active page previously treated any non-conflict flush as sufficient to finish at the destination.

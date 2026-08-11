@@ -77,8 +77,8 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Execute — T32 verifier correction complete; re-verification and release in progress
-- **Completed**: T1–T32, including stationary noise suppression, direct Waze launch, Android background capture and persistence-gated automatic lifecycle
+- **Phase / Task**: Execute — T33 verifier correction complete; re-verification and release in progress
+- **Completed**: T1–T33, including stationary noise suppression, direct Waze launch, Android background capture and serialized persistence-gated automatic lifecycle
 - **In-progress** (file:line): none
 - **Next step**: re-verify, redeploy the correction, publish the replacement APK and run physical-device acceptance
 - **Blockers**: none

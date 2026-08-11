@@ -78,6 +78,10 @@ export function StartTripPage({
       }
       if (locationProvider.supportsBackground) {
         const resolvedDestination = resolver.resolve(label);
+        let confirmNavigationOpened: () => void = () => undefined;
+        const navigationOpened = new Promise<void>((resolve) => {
+          confirmNavigationOpened = resolve;
+        });
         let previous = firstLocation;
         let starting = false;
         setPreparing(true);
@@ -91,6 +95,7 @@ export function StartTripPage({
             starting = true;
             const firstMovingLocation = previous;
             void (async () => {
+              await navigationOpened;
               const destination = await resolvedDestination;
               await preparationWatch.current?.stop();
               preparationWatch.current = null;
@@ -111,7 +116,14 @@ export function StartTripPage({
           },
           (locationError) => setError(locationError.message),
         );
-        await navigateToDestination({ label });
+        try {
+          await navigateToDestination({ label });
+          confirmNavigationOpened();
+        } catch (cause) {
+          await preparationWatch.current?.stop();
+          preparationWatch.current = null;
+          throw cause;
+        }
         return;
       }
       const destination = { label };
