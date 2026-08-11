@@ -1,5 +1,13 @@
 # Execution Log
 
+## Initial GPS error diagnosis and recovery copy
+
+- User report: the start screen incorrectly blamed the connection after four real `400` responses.
+- Diagnosis: live Nginx/API logs showed `POST /api/v1/trips` reaching the service and being rejected as `LOCATION_INVALID`; all containers were healthy, so connectivity was not the cause.
+- Correction: readings with invalid or greater-than-50-metre accuracy are stopped before the API call; API location rejections and location-provider timeouts now show actionable GPS guidance, while genuine transport failures retain the connection message.
+- Evidence: 63/63 web tests, strict web check/build, healthy rebuilt Compose service and 5/5 mobile Playwright scenarios passed.
+- Independent verification: PASS, 6/6 exact outcomes and 4/4 targeted mutations killed, including zero, non-finite and above-limit accuracy plus error-type discrimination.
+
 ## Destination address UX correction
 
 - User feedback: manual latitude/longitude is not a viable destination input for drivers.

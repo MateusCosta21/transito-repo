@@ -50,10 +50,10 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Validate — destination address UX correction complete
-- **Completed**: T1–T25 implementation, destination address correction, full-stack mobile acceptance coverage, Android foreground scaffold and operator documentation
+- **Phase / Task**: Validate — initial GPS error correction complete
+- **Completed**: T1–T25 implementation, destination address correction, actionable initial-GPS validation, full-stack mobile acceptance coverage, Android foreground scaffold and operator documentation
 - **In-progress** (file:line): none
-- **Next step**: user acceptance of the address-first start-trip journey, then production APK packaging
+- **Next step**: user acceptance of the initial-GPS recovery message, then production APK packaging
 - **Blockers**: none
-- **Uncommitted files**: validation metadata pending its atomic commit
+- **Uncommitted files**: none after the final verification commit
 - **Branch**: `main`
