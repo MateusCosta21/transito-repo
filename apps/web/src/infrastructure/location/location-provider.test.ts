@@ -169,6 +169,25 @@ describe('CapacitorLocationProvider', () => {
 });
 
 describe('BackgroundLocationProvider', () => {
+  it('requires both precise location and Android notification permission', async () => {
+    const foreground = {
+      requestPermission: vi.fn().mockResolvedValue('granted'),
+    } as unknown as LocationProvider;
+    const notifications = { request: vi.fn().mockResolvedValue(true) };
+    const provider = new BackgroundLocationProvider(
+      foreground,
+      {} as BackgroundGeolocationPlugin,
+      () => 'unused',
+      notifications,
+    );
+
+    await expect(provider.requestPermission()).resolves.toBe('granted');
+    expect(notifications.request).toHaveBeenCalledTimes(1);
+
+    notifications.request.mockResolvedValue(false);
+    await expect(provider.requestPermission()).resolves.toBe('denied');
+  });
+
   it('streams native samples with a persistent notification and stops exactly once', async () => {
     let callback: (location?: BackgroundLocation, error?: CallbackError) => void = () => undefined;
     const start = vi.fn(

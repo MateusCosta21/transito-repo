@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(DestinationResolverPlugin.class);
+        registerPlugin(NotificationPermissionPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

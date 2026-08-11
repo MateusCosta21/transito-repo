@@ -1,5 +1,12 @@
 # Execution Log
 
+## T35 — Preserve the trip across the Android Waze handoff
+
+- Physical-device evidence: no persistent notification appeared and returning from a complete Waze journey showed a blank start form, proving the in-memory movement preparation was not durable while Android suspended the WebView.
+- Root cause: location permission was granted before the background plugin started, bypassing that plugin's Android 13 notification-permission request branch; destination/movement preparation existed only in the Start page closure.
+- Correction: a native permission plugin requests `POST_NOTIFICATIONS`; native start resolves and persists the destination/trip first; the active page starts the foreground watch and only then hands the screen to Waze.
+- Trade-off: Android records the start immediately before the visible Waze handoff instead of waiting for a background JavaScript movement callback; stationary uncertainty filtering still protects metrics.
+
 ## T34 — Discriminate the Waze completion barrier
 
 - Re-verifier finding: the deferred-Waze test used an immediately successful negative `waitFor`, so removing `await navigationOpened` survived the mutation sensor.

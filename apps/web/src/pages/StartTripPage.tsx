@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 
 import { PageIntro } from '../components/PageIntro.js';
@@ -10,13 +10,11 @@ import {
   LocationError,
   type LocationProvider,
 } from '../infrastructure/location/location-provider.js';
-import { openWaze, storeActiveDestination } from '../features/trips/waze.js';
-import { confirmsVehicleMovement } from '../features/trips/trip-lifecycle.js';
+import { storeActiveDestination } from '../features/trips/waze.js';
 import {
   destinationResolver,
   type DestinationResolver,
 } from '../infrastructure/location/destination-resolver.js';
-import type { LocationWatch } from '../infrastructure/location/location-provider.js';
 
 const trackingOptions = {
   intervalMs: 10_000,
@@ -32,27 +30,16 @@ export function StartTripPage({
   api = tripApi,
   locationProvider = createLocationProvider(),
   resolver = destinationResolver,
-  navigateToDestination = openWaze,
 }: {
   api?: TripApi;
   locationProvider?: LocationProvider;
   resolver?: DestinationResolver;
-  navigateToDestination?: typeof openWaze;
 }) {
   const navigate = useNavigate();
   const active = useActiveTrip(api);
   const mutation = useStartTrip(api);
   const [error, setError] = useState('');
   const [locating, setLocating] = useState(false);
-  const [preparing, setPreparing] = useState(false);
-  const preparationWatch = useRef<LocationWatch | null>(null);
-
-  useEffect(
-    () => () => {
-      if (preparationWatch.current) void preparationWatch.current.stop();
-    },
-    [],
-  );
 
   if (active.data) return <Navigate replace to="/active" />;
 
@@ -65,9 +52,14 @@ export function StartTripPage({
     if (!label) return;
     setLocating(true);
     try {
+      const resolvedDestination = locationProvider.supportsBackground
+        ? resolver.resolve(label)
+        : Promise.resolve({ label });
       if ((await locationProvider.requestPermission()) === 'denied') {
         setError(
-          'Libere o acesso à localização nas configurações do dispositivo e tente novamente.',
+          locationProvider.supportsBackground
+            ? 'Libere localização precisa e notificações para registrar a viagem com o Waze aberto.'
+            : 'Libere o acesso à localização nas configurações do dispositivo e tente novamente.',
         );
         return;
       }
@@ -77,53 +69,10 @@ export function StartTripPage({
         return;
       }
       if (locationProvider.supportsBackground) {
-        const resolvedDestination = resolver.resolve(label);
-        let confirmNavigationOpened: () => void = () => undefined;
-        const navigationOpened = new Promise<void>((resolve) => {
-          confirmNavigationOpened = resolve;
-        });
-        let previous = firstLocation;
-        let starting = false;
-        setPreparing(true);
-        preparationWatch.current = await locationProvider.watch(
-          trackingOptions,
-          (sample) => {
-            if (starting || !confirmsVehicleMovement(previous, sample)) {
-              previous = sample;
-              return;
-            }
-            starting = true;
-            const firstMovingLocation = previous;
-            void (async () => {
-              await navigationOpened;
-              const destination = await resolvedDestination;
-              await preparationWatch.current?.stop();
-              preparationWatch.current = null;
-              const trip = await mutation.mutateAsync({
-                destination,
-                firstLocation: firstMovingLocation,
-              });
-              storeActiveDestination(trip.tripId, destination);
-              void navigate('/active', { replace: true });
-            })().catch((cause: unknown) => {
-              starting = false;
-              setError(
-                cause instanceof Error
-                  ? 'O movimento foi detectado, mas não conseguimos iniciar. Volte ao aplicativo e tente novamente.'
-                  : invalidLocationMessage,
-              );
-            });
-          },
-          (locationError) => setError(locationError.message),
-        );
-        try {
-          await navigateToDestination({ label });
-          confirmNavigationOpened();
-        } catch (cause) {
-          await preparationWatch.current?.stop();
-          preparationWatch.current = null;
-          throw cause;
-        }
+        const destination = await resolvedDestination;
+        const trip = await mutation.mutateAsync({ destination, firstLocation });
+        storeActiveDestination(trip.tripId, destination);
+        void navigate('/active', { replace: true, state: { launchWaze: true } });
         return;
       }
       const destination = { label };
@@ -171,23 +120,12 @@ export function StartTripPage({
             {error}
           </p>
         ) : null}
-        {preparing ? (
-          <p role="status" className="notice">
-            <strong>Pronto para sair.</strong> O registro começa quando o carro realmente se mover.
-          </p>
-        ) : null}
-        <button
-          className="primary-button"
-          disabled={locating || preparing || mutation.isPending}
-          type="submit"
-        >
+        <button className="primary-button" disabled={locating || mutation.isPending} type="submit">
           {locating
             ? 'Buscando sinal GPS…'
-            : preparing
-              ? 'Aguardando movimento…'
-              : locationProvider.supportsBackground
-                ? 'Abrir Waze'
-                : 'Começar registro'}
+            : locationProvider.supportsBackground
+              ? 'Abrir Waze'
+              : 'Começar registro'}
         </button>
       </form>
     </div>

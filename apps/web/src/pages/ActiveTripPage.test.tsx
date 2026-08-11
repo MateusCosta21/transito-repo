@@ -12,6 +12,7 @@ import type {
 } from '../infrastructure/location/location-provider.js';
 import { ActiveTripPage } from './ActiveTripPage.js';
 import { storeActiveDestination } from '../features/trips/waze.js';
+import type { openWaze } from '../features/trips/waze.js';
 
 vi.mock('../components/TripMap.js', () => ({
   TripMap: ({ onTileError, points }: { onTileError: () => void; points: unknown[] }) => (
@@ -46,7 +47,12 @@ const base = {
   acceptedPoints: [point],
 };
 
-function setup(pendingSamples: LocationSample[] = [], initialSnapshot = base) {
+function setup(
+  pendingSamples: LocationSample[] = [],
+  initialSnapshot = base,
+  routeState: { launchWaze?: boolean } | null = null,
+  navigateToDestination?: typeof openWaze,
+) {
   let onSample: ((sample: Omit<typeof point, 'id'>) => void) | undefined;
   const stop = vi.fn().mockResolvedValue(undefined);
   const watch = vi.fn(
@@ -87,11 +93,18 @@ function setup(pendingSamples: LocationSample[] = [], initialSnapshot = base) {
   });
   const view = render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/active']}>
+      <MemoryRouter initialEntries={[{ pathname: '/active', state: routeState }]}>
         <Routes>
           <Route
             path="/active"
-            element={<ActiveTripPage api={api} locationProvider={provider} queue={queue} />}
+            element={
+              <ActiveTripPage
+                api={api}
+                locationProvider={provider}
+                queue={queue}
+                {...(navigateToDestination ? { navigateToDestination } : {})}
+              />
+            }
           />
           <Route path="/trips/:id" element={<h1>Registro finalizado</h1>} />
         </Routes>
@@ -101,6 +114,7 @@ function setup(pendingSamples: LocationSample[] = [], initialSnapshot = base) {
   return {
     ...view,
     stop,
+    watch,
     enqueue,
     flush,
     finishTrip,
@@ -110,6 +124,25 @@ function setup(pendingSamples: LocationSample[] = [], initialSnapshot = base) {
 }
 
 describe('ActiveTripPage', () => {
+  it('starts the GPS watch before automatically handing the active trip to Waze', async () => {
+    const navigateToDestination = vi.fn().mockResolvedValue(undefined);
+    const destination = {
+      label: 'Praia do Futuro, Fortaleza - CE',
+      latitude: -3.72,
+      longitude: -38.46,
+    };
+    storeActiveDestination(base.tripId, destination);
+
+    const { watch } = setup([], base, { launchWaze: true }, navigateToDestination);
+
+    await waitFor(() => expect(navigateToDestination).toHaveBeenCalledWith(destination));
+    expect(watch.mock.invocationCallOrder[0]!).toBeLessThan(
+      navigateToDestination.mock.invocationCallOrder[0]!,
+    );
+    expect(screen.getByRole('heading', { name: 'Viagem em andamento' })).toBeVisible();
+    localStorage.clear();
+  });
+
   it('waits for a precise point and never queues coarse watch readings', async () => {
     const waiting = {
       ...base,

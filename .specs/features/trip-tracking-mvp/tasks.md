@@ -558,6 +558,19 @@ T22 → T23 → T24 → T25
 **Gate**: Quick Web
 **Commit**: `test(trips): prove pending Waze blocks trip start`
 
+### T35: Persist and notify before the Android Waze handoff
+
+**Status**: Complete (`fix(android): preserve trip across Waze handoff`)
+
+**What**: Explicitly request Android notification permission, persist the resolved destination and active trip, start the foreground GPS watch, and only then launch Waze.
+**Where**: native permission plugin, background provider, start/active pages and component/provider tests
+**Depends on**: T34
+**Requirement**: TRIP-01, TRIP-03, TRIP-11, TRIP-13
+**Done when**: denial prevents an untracked handoff with actionable copy; grant creates the exact trip before leaving; the active page starts its watch before opening Waze; returning cannot show an empty start form for that persisted trip.
+**Tests**: provider permission conjunction and start/active component ordering tests
+**Gate**: Quick Web plus strict check/build and native Android assembly
+**Commit**: `fix(android): preserve trip across Waze handoff`
+
 ## Phase Execution Map
 
 ```text

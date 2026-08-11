@@ -1,6 +1,6 @@
 import type { LocationSample, TripSnapshot } from '@trip/shared';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { PageIntro } from '../components/PageIntro.js';
 import { TripMap } from '../components/TripMap.js';
@@ -34,13 +34,16 @@ export function ActiveTripPage({
   api = tripApi,
   locationProvider = defaultProvider,
   queue = defaultQueue,
+  navigateToDestination = openWaze,
 }: {
   api?: TripApi;
   locationProvider?: LocationProvider;
   queue?: LocalPointQueue;
+  navigateToDestination?: typeof openWaze;
 }) {
   const query = useActiveTrip(api);
   const navigate = useNavigate();
+  const route = useLocation();
   const [snapshot, setSnapshot] = useState<TripSnapshot | null>(null);
   const [pending, setPending] = useState(0);
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -48,6 +51,7 @@ export function ActiveTripPage({
   const [captureError, setCaptureError] = useState('');
   const [finishing, setFinishing] = useState(false);
   const watchRef = useRef<LocationWatch | null>(null);
+  const launchedWaze = useRef(false);
   const [clock, setClock] = useState(Date.now());
 
   useEffect(() => {
@@ -125,7 +129,18 @@ export function ActiveTripPage({
       )
       .then((watch) => {
         if (disposed) void watch.stop();
-        else watchRef.current = watch;
+        else {
+          watchRef.current = watch;
+          const launchWaze = (route.state as { launchWaze?: boolean } | null)?.launchWaze;
+          if (launchWaze && activeDestination && !launchedWaze.current) {
+            launchedWaze.current = true;
+            void navigateToDestination(activeDestination).catch(() =>
+              setCaptureError(
+                'Não conseguimos abrir o Waze. Use o botão abaixo para tentar novamente.',
+              ),
+            );
+          }
+        }
       })
       .catch(() =>
         setCaptureError('O GPS interrompeu a captura. Verifique a permissão e tente novamente.'),
@@ -137,7 +152,7 @@ export function ActiveTripPage({
         watchRef.current = null;
       }
     };
-  }, [api, locationProvider, queue, query.data?.tripId]);
+  }, [api, locationProvider, navigateToDestination, queue, query.data?.tripId, route.state]);
 
   async function finish() {
     if (!snapshot) return;
@@ -233,7 +248,10 @@ export function ActiveTripPage({
       ) : null}
       <div className="active-actions">
         {destination ? (
-          <button className="secondary-button" onClick={() => void openWaze(destination)}>
+          <button
+            className="secondary-button"
+            onClick={() => void navigateToDestination(destination)}
+          >
             Abrir destino no Waze
           </button>
         ) : null}

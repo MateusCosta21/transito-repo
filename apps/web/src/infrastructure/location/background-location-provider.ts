@@ -12,6 +12,10 @@ import {
   type LocationProvider,
   type LocationWatch,
 } from './location-provider.js';
+import {
+  notificationPermission,
+  type NotificationPermissionGateway,
+} from './notification-permission.js';
 
 const sampleFrom = (location: Location, id: string): LocationSample => ({
   clientPointId: id,
@@ -31,10 +35,13 @@ export class BackgroundLocationProvider implements LocationProvider {
     private readonly foreground: LocationProvider,
     private readonly background: BackgroundGeolocationPlugin = BackgroundGeolocation,
     private readonly id: () => string = () => crypto.randomUUID(),
+    private readonly notifications: NotificationPermissionGateway = notificationPermission,
   ) {}
 
-  requestPermission(): Promise<LocationPermission> {
-    return this.foreground.requestPermission();
+  async requestPermission(): Promise<LocationPermission> {
+    const location = await this.foreground.requestPermission();
+    if (location !== 'granted') return location;
+    return (await this.notifications.request()) ? 'granted' : 'denied';
   }
 
   getCurrentPosition(options: TrackingOptions): Promise<LocationSample> {

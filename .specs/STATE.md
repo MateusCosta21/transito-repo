@@ -74,13 +74,22 @@
 - **Date**: 2026-08-11
 - **Status**: active
 
+### AD-009
+
+- **Decision**: no APK Android, destino e viagem ativa são persistidos e o serviço foreground é iniciado antes de entregar a tela ao Waze; o início deixa de depender de callback JavaScript recebido com o WebView suspenso.
+- **Reason**: o teste físico mostrou ausência da notificação e perda total da preparação ao retornar do Waze, embora os testes simulados de callback passassem.
+- **Trade-off**: o horário inicial antecede a abertura visual do Waze por poucos instantes; o filtro de incerteza continua impedindo ruído estacionário nas métricas.
+- **Scope**: ciclo inicial Android, permissão de notificação e handoff para Waze.
+- **Date**: 2026-08-11
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Execute — T34 verifier test correction complete; final re-verification in progress
-- **Completed**: T1–T34, including stationary noise suppression, direct Waze launch, Android background capture and discriminated serialized/persistence-gated lifecycle
+- **Phase / Task**: Execute — T35 physical-device hotfix implemented; verification and release in progress
+- **Completed**: T1–T35, including explicit Android notification permission and persistence before Waze handoff
 - **In-progress** (file:line): none
-- **Next step**: re-verify, redeploy the correction, publish the replacement APK and run physical-device acceptance
+- **Next step**: run native build, deploy, independently verify and repeat physical-device acceptance
 - **Blockers**: none
 - **Uncommitted files**: none before this handoff update
 - **Branch**: `main`
