@@ -13,26 +13,26 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 
 > Generated from codebase, project guidelines, and spec — confirm before Execute. Guidelines found: none — strong defaults applied; the repository began empty.
 
-| Code Layer                           | Required Test Type | Coverage Expectation                                                                             | Location Pattern                         | Run Command                                            |
-| ------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------- | ------------------------------------------------------ |
-| Domain metrics/stops/summary         | unit               | All branches; 1:1 to TRIP-05/06/08 and every domain edge case                                    | `apps/api/test/unit/**/*.test.ts`        | `docker compose run --rm api npm run test:unit`        |
-| Application services/controllers     | integration        | Every route: happy path, validation, state conflict, idempotency and dependency error            | `apps/api/test/integration/**/*.test.ts` | `docker compose run --rm api npm run test:integration` |
-| PostgreSQL repository/migrations     | integration        | Key insert/read/lock/query/index paths and constraint failures against PostGIS                   | `apps/api/test/integration/**/*.test.ts` | `docker compose run --rm api npm run test:integration` |
-| React components/hooks/providers     | unit/component     | User-visible states, permission/network errors and payload values                                | `apps/web/src/**/*.test.ts?(x)`          | `docker compose run --rm web npm run test:unit`        |
-| Full mobile flow                     | e2e                | Start → GPS points → active metrics → finish → history/detail, plus denied GPS and offline retry | `tests/browser/**/*.spec.ts`             | `docker compose run --rm e2e npm run test:e2e`         |
-| Config/schema/entity/CSS/Docker/docs | none               | Build/schema/health/manual inspection gate only                                                  | —                                        | build gate only                                        |
+| Code Layer                           | Required Test Type | Coverage Expectation                                                                             | Location Pattern                         | Run Command                                    |
+| ------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------- | ---------------------------------------------- |
+| Domain metrics/stops/summary         | unit               | All branches; 1:1 to TRIP-05/06/08 and every domain edge case                                    | `apps/api/test/unit/**/*.test.ts`        | `npm run test:unit -w @trip/api`               |
+| Application services/controllers     | integration        | Every route: happy path, validation, state conflict, idempotency and dependency error            | `apps/api/test/integration/**/*.test.ts` | `npm run test:integration -w @trip/api`        |
+| PostgreSQL repository/migrations     | integration        | Key insert/read/lock/query/index paths and constraint failures against PostGIS                   | `apps/api/test/integration/**/*.test.ts` | `npm run test:integration -w @trip/api`        |
+| React components/hooks/providers     | unit/component     | User-visible states, permission/network errors and payload values                                | `apps/web/src/**/*.test.ts?(x)`          | `npm run test:unit -w @trip/web`               |
+| Full mobile flow                     | e2e                | Start → GPS points → active metrics → finish → history/detail, plus denied GPS and offline retry | `tests/browser/**/*.spec.ts`             | `docker compose run --rm e2e npm run test:e2e` |
+| Config/schema/entity/CSS/Docker/docs | none               | Build/schema/health/manual inspection gate only                                                  | —                                        | build gate only                                |
 
 ## Gate Check Commands
 
 > Generated for the approved Docker-only workflow — confirm before Execute.
 
-| Gate Level   | When to Use                 | Command                                                                                                                    |
-| ------------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Quick API    | Domain or API unit work     | `docker compose run --rm api npm run test:unit`                                                                            |
-| Quick Web    | React/provider unit work    | `docker compose run --rm web npm run test:unit`                                                                            |
-| Full API     | Repository/routes           | `docker compose run --rm api npm run test:all`                                                                             |
-| Full Browser | User-facing integrated flow | `docker compose run --rm e2e npm run test:e2e`                                                                             |
-| Build        | Phase completion/config     | `docker compose build`; then `docker compose run --rm api npm run check`; then `docker compose run --rm web npm run check` |
+| Gate Level   | When to Use                 | Command                                                                                      |
+| ------------ | --------------------------- | -------------------------------------------------------------------------------------------- |
+| Quick API    | Domain or API unit work     | `npm run test:unit -w @trip/api`                                                             |
+| Quick Web    | React/provider unit work    | `npm run test:unit -w @trip/web`                                                             |
+| Full API     | Repository/routes           | `TEST_DATABASE_URL=<dedicated-postgis-url> npm run test:all -w @trip/api`                    |
+| Full Browser | User-facing integrated flow | `docker compose run --rm e2e npm run test:e2e`                                               |
+| Build        | Phase completion/config     | `docker compose build`; then `npm run check -w @trip/api`; then `npm run check -w @trip/web` |
 
 ## Execution Plan
 

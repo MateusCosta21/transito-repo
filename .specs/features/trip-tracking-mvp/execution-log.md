@@ -1,5 +1,10 @@
 # Execution Log
 
+## Validation gate command correction
+
+- Verifier finding: the test commands attempted to run source-only npm scripts inside intentionally minimal runtime images that contain compiled artifacts but no root workspace manifest, so Docker returned `ENOENT /workspace/package.json` before any test could execute.
+- Correction: unit/check gates now run from the checked-out workspace; integration accepts an explicit dedicated PostGIS URL; Docker remains responsible for image builds and the full browser topology.
+
 ## T33 — Serialize Waze launch before trip creation
 
 - Verifier finding: the background watch was registered before awaiting Waze, allowing an unusually fast movement callback to create the API trip while the native launcher promise was still pending.
