@@ -545,6 +545,19 @@ T22 → T23 → T24 → T25
 **Gate**: Quick Web plus strict check/build
 **Commit**: `fix(trips): await Waze before creating trip`
 
+### T34: Discriminate the native navigation barrier
+
+**Status**: Complete (`test(trips): prove pending Waze blocks trip start`)
+
+**What**: Drain the movement callback's asynchronous continuation while the Waze promise remains pending before asserting that the start API was not called.
+**Where**: native start component test
+**Depends on**: T33
+**Requirement**: TRIP-01, TRIP-11
+**Done when**: removing the navigation barrier makes the deferred-Waze test fail at the negative start assertion; the real implementation passes and starts after release.
+**Tests**: native start component test plus scratch barrier-removal mutation
+**Gate**: Quick Web
+**Commit**: `test(trips): prove pending Waze blocks trip start`
+
 ## Phase Execution Map
 
 ```text

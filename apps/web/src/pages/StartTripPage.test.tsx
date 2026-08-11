@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -200,7 +200,10 @@ describe('StartTripPage', () => {
     emit({ ...point, longitude: -38.51996, recordedAt: '2026-08-10T12:00:10.000Z' });
     await waitFor(() => expect(startTrip).not.toHaveBeenCalled());
     emit({ ...point, longitude: -38.5195, recordedAt: '2026-08-10T12:00:20.000Z' });
-    await waitFor(() => expect(startTrip).not.toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    });
+    expect(startTrip).not.toHaveBeenCalled();
     confirmNavigationOpened();
     await screen.findByRole('heading', { name: 'Viagem em andamento' });
     expect(startTrip).toHaveBeenCalledWith({

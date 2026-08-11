@@ -1,5 +1,11 @@
 # Execution Log
 
+## T34 — Discriminate the Waze completion barrier
+
+- Re-verifier finding: the deferred-Waze test used an immediately successful negative `waitFor`, so removing `await navigationOpened` survived the mutation sensor.
+- Correction: after coherent movement, the test drains the callback's pending microtasks/macrotask while Waze remains unresolved, then asserts zero API starts before releasing the launcher promise.
+- Evidence target: the real barrier passes; removing it reaches `startTrip` before the negative assertion and is killed.
+
 ## Validation gate command correction
 
 - Verifier finding: the test commands attempted to run source-only npm scripts inside intentionally minimal runtime images that contain compiled artifacts but no root workspace manifest, so Docker returned `ENOENT /workspace/package.json` before any test could execute.
