@@ -6,7 +6,7 @@ import { PageIntro } from '../components/PageIntro.js';
 import { useActiveTrip, useStartTrip } from '../features/trips/queries.js';
 import { tripApi, type TripApi } from '../infrastructure/api/trip-api-client.js';
 import { createLocationProvider } from '../infrastructure/location/index.js';
-import type { LocationProvider } from '../infrastructure/location/location-provider.js';
+import { LocationError, type LocationProvider } from '../infrastructure/location/location-provider.js';
 import { storeActiveDestination } from '../features/trips/waze.js';
 
 const trackingOptions = { intervalMs: 10_000, minimumDistanceM: 10, maximumAccuracyM: 50, timeoutMs: 15_000 };
@@ -34,8 +34,10 @@ export function StartTripPage({ api = tripApi, locationProvider = createLocation
       const trip = await mutation.mutateAsync({ destination, firstLocation });
       storeActiveDestination(trip.tripId, destination);
       void navigate('/active', { replace: true });
-    } catch {
-      setError('Não conseguimos criar a viagem. Confira sua conexão e tente novamente.');
+    } catch (caught) {
+      setError(caught instanceof LocationError && caught.code === 'PERMISSION_DENIED'
+        ? 'Libere o acesso à localização nas configurações do dispositivo e tente novamente.'
+        : 'Não conseguimos criar a viagem. Confira sua conexão e tente novamente.');
     } finally { setLocating(false); }
   }
 

@@ -12,10 +12,12 @@
     "check": "npm run check --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "9.33.0",
+    "@playwright/test": "1.55.1",
     "eslint": "9.33.0",
     "globals": "16.3.0",
     "prettier": "3.6.2",

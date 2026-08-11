@@ -409,6 +409,8 @@ T22 → T23 → T24 → T25
 
 ### T24: Add browser acceptance tests
 
+**Status**: Complete (`test(trips): cover mobile trip lifecycle`)
+
 **What**: Add Playwright mobile-flow tests with geolocation/network controls and persisted API assertions.
 **Where**: `tests/browser/`
 **Depends on**: T23

@@ -42,10 +42,21 @@ describe('ActiveTripPage', () => {
   it('shows accepted metrics/path and updates only after queued synchronization', async () => {
     const { emit, enqueue, flush } = setup();
     expect(await screen.findByText('1,25 km')).toBeVisible(); expect(screen.getByTestId('map')).toHaveAttribute('data-points', '1');
-    const next = { ...point, clientPointId: '00000000-0000-4000-8000-000000000002', latitude: -3.7 }; delete (next as Partial<typeof point>).id;
+    const next = { ...point, clientPointId: '00000000-0000-4000-8000-000000000002', latitude: -3.7,
+      recordedAt: '2026-08-10T12:00:10.000Z' }; delete (next as Partial<typeof point>).id;
     act(() => { emit(next); });
     await waitFor(() => expect(screen.getByText('2,5 km')).toBeVisible());
     expect(enqueue).toHaveBeenCalledWith(base.tripId, next); expect(flush).toHaveBeenCalled(); expect(screen.getByTestId('map')).toHaveAttribute('data-points', '2');
+  });
+
+  it('ignores the watch replay of the already persisted first GPS sample', async () => {
+    const { emit, enqueue, flush } = setup();
+    await screen.findByText('1,25 km');
+    const replay = { ...point, clientPointId: '00000000-0000-4000-8000-000000000099' };
+    delete (replay as Partial<typeof point>).id;
+    act(() => { emit(replay); });
+    await waitFor(() => expect(enqueue).not.toHaveBeenCalled());
+    expect(flush).not.toHaveBeenCalled();
   });
 
   it('stops the foreground watch on unmount', async () => {

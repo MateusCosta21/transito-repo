@@ -30,14 +30,22 @@ export function ActiveTripPage({ api = tripApi, locationProvider = defaultProvid
   useEffect(() => { const update = () => setOnline(navigator.onLine); window.addEventListener('online', update); window.addEventListener('offline', update);
     return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); }; }, []);
   useEffect(() => {
-    const tripId = query.data?.tripId; if (!tripId) return;
+    const trip = query.data; if (!trip) return;
+    const tripId = trip.tripId;
     let disposed = false;
+    let latestRecordedAt = trip.acceptedPoints.at(-1)?.recordedAt ?? trip.startedAt;
     const accept = async (sample: LocationSample) => {
+      if (Date.parse(sample.recordedAt) <= Date.parse(latestRecordedAt)) return;
+      latestRecordedAt = sample.recordedAt;
       await queue.enqueue(tripId, sample); setPending((await queue.list(tripId)).length);
       if (!navigator.onLine) return;
       const outcome = await queue.flush(tripId, api); setPending(outcome.pending);
       if (outcome.status === 'conflict') { setCaptureError('A viagem mudou de estado. Reabra o registro para continuar.'); return; }
-      const current = await api.getActiveTrip(); if (current) setSnapshot(current);
+      const current = await api.getActiveTrip();
+      if (current) {
+        latestRecordedAt = current.acceptedPoints.at(-1)?.recordedAt ?? latestRecordedAt;
+        setSnapshot(current);
+      }
     };
     void queue.list(tripId).then((items) => setPending(items.length));
     void locationProvider.watch(tracking, (sample) => { void accept(sample); }, (error) => setCaptureError(error.message))

@@ -70,12 +70,15 @@ services:
       retries: 10
 
   e2e:
-    image: mcr.microsoft.com/playwright:v1.55.0-noble
+    image: mcr.microsoft.com/playwright:v1.55.1-noble
     profiles: ["test"]
+    network_mode: "service:web"
     working_dir: /workspace
     volumes:
       - .:/workspace
     command: ["npm", "run", "test:e2e"]
+    environment:
+      PLAYWRIGHT_BASE_URL: http://localhost:8080
     depends_on:
       web:
         condition: service_healthy

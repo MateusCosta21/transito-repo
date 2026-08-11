@@ -1,5 +1,16 @@
 # Execution Log
 
+## T24 — Add browser acceptance tests
+
+- Assumptions: Playwright shares the web service network namespace and uses the browser-trusted `http://localhost:8080` origin; each test defensively finalizes an inherited active demo trip; browser GPS is controlled through Chromium geolocation and real requests traverse Nginx, Fastify and PostGIS.
+- Files: Playwright config/mobile specs, root test dependency/scripts/lockfile, Compose runner image, Nginx API proxy, task/spec metadata and this log.
+- Success: real mobile tests assert start payload/persisted points/active/finish/history/detail, denied GPS without mutation, durable offline retry, Waze active-state preservation and dark preference after reload.
+- Gate: Full Browser (`docker compose run --rm e2e npm run test:e2e`) against healthy Compose services, plus zero-vulnerability audit.
+- Gate result: 5/5 serial Pixel 7 browser scenarios passed against the healthy Compose stack; 57/57 web unit/component tests, strict web check and production build passed; `npm audit --json` reports 0 vulnerabilities.
+- Sufficiency evidence: exact browser GPS and start payload at `tests/browser/trip-mobile-flow.spec.ts:20-43`; accepted points, persisted finished status/summary and reopened history detail at `:50-63`; denied permission with `204` active state at `:66-71`; offline pending count/retry and persisted points at `:74-82`; intercepted pre-redirect exact Waze URL plus persisted `ACTIVE` state at `:85-92`; dark preference across reload at `:95-97`.
+- Necessity evidence: the five scenarios map directly to T24 and TRIP-01 through TRIP-15 acceptance paths. The unit regressions cover only failures exposed by the real flow: browser-denied `getCurrentPosition` recovery and suppression of the watch replay whose duplicate timestamp would invalidate an entire ordered batch.
+- Adequacy verdict: sufficient, non-shallow, necessary and full-stack-real; no endpoint is mocked, all persisted-state assertions query Fastify/PostGIS, external Waze navigation is intercepted before redirect solely to assert the exact emitted contract, and no test is skipped or weakened.
+
 ## T23 — Configure Capacitor and Android scaffold
 
 - Assumptions: application ID is `br.com.diariodeestrada.app`; `dist` is the Vite output; Android requests only coarse/fine foreground location; API endpoints are injected at web build time and production HTTPS is required.

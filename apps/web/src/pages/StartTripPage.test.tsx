@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { TripApi } from '../infrastructure/api/trip-api-client.js';
 import type { LocationProvider } from '../infrastructure/location/location-provider.js';
+import { LocationError } from '../infrastructure/location/location-provider.js';
 import { StartTripPage } from './StartTripPage.js';
 
 const point = { clientPointId: '00000000-0000-4000-8000-000000000001', latitude: -3.73, longitude: -38.52,
@@ -50,6 +51,15 @@ describe('StartTripPage', () => {
   it('keeps no active trip when permission is denied', async () => {
     const { startTrip } = setup({}, { requestPermission: vi.fn().mockResolvedValue('denied') }); fillDestination();
     fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Libere o acesso à localização');
+    expect(startTrip).not.toHaveBeenCalled();
+  });
+
+  it('shows permission recovery when the browser denies the GPS request itself', async () => {
+    const denied = new LocationError('PERMISSION_DENIED', 'denied');
+    const { startTrip } = setup({}, { requestPermission: vi.fn().mockResolvedValue('prompt'),
+      getCurrentPosition: vi.fn().mockRejectedValue(denied) });
+    fillDestination(); fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Libere o acesso à localização');
     expect(startTrip).not.toHaveBeenCalled();
   });
