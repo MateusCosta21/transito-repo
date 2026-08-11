@@ -1,5 +1,11 @@
 # Execution Log
 
+## T32 — Verify arrival persistence before automatic finish
+
+- Verifier finding: a successful queue flush acknowledges both accepted and rejected point IDs, while the active page previously treated any non-conflict flush as sufficient to finish at the destination.
+- Correction: automatic finalization now requires the refreshed server snapshot to contain the exact arrival `clientPointId`; rejected destination readings leave tracking and the trip active.
+- Evidence: the accepted-arrival component fixture returns the exact persisted ID before asserting finalization; a paired rejected-arrival test asserts no finish, no watch stop and the active heading remains visible.
+
 ## T28–T31 — Native driving lifecycle correction
 
 - User evidence: the APK incurred a browser-style Waze handoff, marked the trip active before driving, required manual arrival and reported 4.3 km/h while stationary.

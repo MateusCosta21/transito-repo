@@ -519,6 +519,19 @@ T22 → T23 → T24 → T25
 **Gate**: Full Browser + Android build
 **Commit**: `feat(trips): automate native trip lifecycle`
 
+### T32: Require server-accepted arrival before automatic finish
+
+**Status**: Complete (`fix(trips): verify arrival persistence before finishing`)
+
+**What**: Gate automatic finalization on the refreshed active snapshot containing the exact arrival `clientPointId`, so a rejected or unpersisted destination reading cannot end the trip.
+**Where**: active-trip page and component tests
+**Depends on**: T31
+**Requirement**: TRIP-02, TRIP-07
+**Done when**: an accepted destination point finishes automatically; a rejected destination point leaves capture and the active trip untouched.
+**Tests**: active-trip component tests with accepted and rejected arrival snapshots
+**Gate**: Quick Web plus strict check/build
+**Commit**: `fix(trips): verify arrival persistence before finishing`
+
 ## Phase Execution Map
 
 ```text

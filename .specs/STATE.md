@@ -77,10 +77,10 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Execute — T31 implementation complete; deploy/release verification in progress
-- **Completed**: T1–T31, including stationary noise suppression, direct Waze launch, Android background capture and automatic native lifecycle
+- **Phase / Task**: Execute — T32 verifier correction complete; re-verification and release in progress
+- **Completed**: T1–T32, including stationary noise suppression, direct Waze launch, Android background capture and persistence-gated automatic lifecycle
 - **In-progress** (file:line): none
-- **Next step**: deploy the correction, publish the replacement APK and run physical-device acceptance
+- **Next step**: re-verify, redeploy the correction, publish the replacement APK and run physical-device acceptance
 - **Blockers**: none
 - **Uncommitted files**: none before this handoff update
 - **Branch**: `main`

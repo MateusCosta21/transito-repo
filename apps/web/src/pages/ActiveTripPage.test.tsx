@@ -104,6 +104,7 @@ function setup(pendingSamples: LocationSample[] = [], initialSnapshot = base) {
     enqueue,
     flush,
     finishTrip,
+    getActiveTrip,
     emit: (value: Omit<typeof point, 'id'>) => onSample?.(value),
   };
 }
@@ -234,7 +235,7 @@ describe('ActiveTripPage', () => {
       latitude: point.latitude,
       longitude: point.longitude,
     });
-    const { emit, finishTrip, stop } = setup();
+    const { emit, finishTrip, getActiveTrip, stop } = setup();
     await screen.findByText('1,25 km');
     const arrival = {
       ...point,
@@ -243,10 +244,36 @@ describe('ActiveTripPage', () => {
       speedMps: 0,
     };
     delete (arrival as Partial<typeof point>).id;
+    getActiveTrip.mockResolvedValueOnce({
+      ...base,
+      acceptedPoints: [...base.acceptedPoints, { ...arrival, id: 'arrival' }],
+    });
     act(() => emit(arrival));
     await screen.findByRole('heading', { name: 'Registro finalizado' });
     expect(finishTrip).toHaveBeenCalledWith(base.tripId);
     expect(stop).toHaveBeenCalledTimes(1);
+    localStorage.clear();
+  });
+
+  it('keeps the trip active when the API rejects the destination point', async () => {
+    storeActiveDestination(base.tripId, {
+      label: 'Destino',
+      latitude: point.latitude,
+      longitude: point.longitude,
+    });
+    const { emit, finishTrip, stop } = setup();
+    await screen.findByText('1,25 km');
+    const rejectedArrival = {
+      ...point,
+      clientPointId: '00000000-0000-4000-8000-000000000051',
+      recordedAt: '2026-08-10T12:00:10.000Z',
+      speedMps: 0,
+    };
+    delete (rejectedArrival as Partial<typeof point>).id;
+    act(() => emit(rejectedArrival));
+    await waitFor(() => expect(finishTrip).not.toHaveBeenCalled());
+    expect(screen.getByRole('heading', { name: 'Viagem em andamento' })).toBeVisible();
+    expect(stop).not.toHaveBeenCalled();
     localStorage.clear();
   });
 

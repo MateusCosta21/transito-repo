@@ -92,8 +92,12 @@ export function ActiveTripPage({
         latestRecordedAt = current.acceptedPoints.at(-1)?.recordedAt ?? latestRecordedAt;
         setSnapshot(current);
       }
+      const arrivalWasPersisted =
+        current?.acceptedPoints.some((point) => point.clientPointId === sample.clientPointId) ??
+        false;
       if (
         !autoFinishing &&
+        arrivalWasPersisted &&
         activeDestination?.latitude !== undefined &&
         activeDestination.longitude !== undefined &&
         confirmsArrival(sample, {
