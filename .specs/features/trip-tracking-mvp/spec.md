@@ -85,6 +85,7 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 2. WHEN a imobilidade dura menos de `STOP_MIN_DURATION` THEN o sistema SHALL não contabilizá-la como parada.
 3. WHEN a viagem possui pontos válidos THEN o sistema SHALL calcular distância pela soma geodésica dos segmentos, duração total por timestamps, tempo parado pela soma das paradas, tempo em movimento pela diferença, média por distância/tempo em movimento e máxima por velocidade válida.
 4. WHEN pontos contêm salto impossível ou baixa precisão conforme configuração THEN o sistema SHALL excluí-los do cálculo e registrar o motivo de rejeição em log estruturado.
+5. WHEN leituras estacionárias oscilam dentro da incerteza combinada do GPS THEN o sistema SHALL manter distância, velocidade média e velocidade máxima em zero, mesmo que o sensor reporte velocidade baixa.
 
 **Independent Test**: executar fixtures com deslocamento, parada curta, parada longa e outlier e comparar cada métrica com o valor esperado da fixture.
 

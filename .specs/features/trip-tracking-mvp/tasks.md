@@ -467,6 +467,19 @@ T22 → T23 → T24 → T25
 **Gate**: Build + deployed smoke
 **Commit**: `build(deploy): add isolated HTTPS VPS stack`
 
+### T28: Suppress stationary GPS metric noise
+
+**Status**: Complete (`fix(metrics): suppress stationary GPS noise`)
+
+**What**: Require displacement beyond the combined GPS uncertainty before accumulating distance or reported/derived speed.
+**Where**: trip metric domain and unit fixtures
+**Depends on**: T27
+**Requirement**: TRIP-06
+**Done when**: stationary points with valid accuracy and a false 1.19 m/s sensor speed produce exactly zero distance, average speed and maximum speed; real 111.195 m movement remains unchanged.
+**Tests**: domain metric unit tests
+**Gate**: Quick API plus strict API check/build
+**Commit**: `fix(metrics): suppress stationary GPS noise`
+
 ## Phase Execution Map
 
 ```text

@@ -12,6 +12,7 @@ export interface MetricRejection {
 export interface MetricOptions {
   maximumAccuracyM?: number;
   maximumPlausibleSpeedMps?: number;
+  minimumMovementDistanceM?: number;
   stoppedDurationMs?: number;
   stopCount?: number;
 }
@@ -39,6 +40,7 @@ export function calculateTripMetrics(
 ): { metrics: TripMetrics; acceptedPoints: MetricPoint[]; rejectedPoints: MetricRejection[] } {
   const maximumAccuracyM = options.maximumAccuracyM ?? 50;
   const maximumPlausibleSpeedMps = options.maximumPlausibleSpeedMps ?? 60;
+  const minimumMovementDistanceM = options.minimumMovementDistanceM ?? 10;
   const rejectedPoints: MetricRejection[] = [];
   const accurate = points.filter((item) => {
     if (item.accuracyM <= maximumAccuracyM) return true;
@@ -62,11 +64,18 @@ export function calculateTripMetrics(
         rejectedPoints.push({ clientPointId: current.clientPointId, reason: 'IMPLAUSIBLE_SPEED' });
         continue;
       }
-      distanceMeters += segmentDistance;
-      maximumSpeedMps = Math.max(maximumSpeedMps, derivedSpeed);
-    }
-    if (current.speedMps !== null && current.speedMps !== undefined) {
-      maximumSpeedMps = Math.max(maximumSpeedMps, current.speedMps);
+      const movementThreshold = Math.max(
+        minimumMovementDistanceM,
+        Math.min(maximumAccuracyM, previous.accuracyM + current.accuracyM),
+      );
+      if (segmentDistance >= movementThreshold) {
+        distanceMeters += segmentDistance;
+        const reportedSpeeds = [previous.speedMps, current.speedMps].filter(
+          (speed): speed is number =>
+            speed !== null && speed !== undefined && speed <= maximumPlausibleSpeedMps,
+        );
+        maximumSpeedMps = Math.max(maximumSpeedMps, derivedSpeed, ...reportedSpeeds);
+      }
     }
     acceptedPoints.push(current);
   }

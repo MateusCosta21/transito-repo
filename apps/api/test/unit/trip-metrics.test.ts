@@ -58,6 +58,31 @@ describe('calculateTripMetrics', () => {
     expect(result.metrics.maximumSpeedMps).toBeCloseTo(5.56, 2);
   });
 
+  it('keeps stationary GPS jitter and reported walking-speed noise at zero', () => {
+    const result = calculateTripMetrics([
+      point({
+        clientPointId: '00000000-0000-4000-8000-000000000011',
+        speedMps: 1.19,
+      }),
+      point({
+        clientPointId: '00000000-0000-4000-8000-000000000012',
+        longitude: 0.00004,
+        recordedAt: '2026-08-10T12:00:10.000Z',
+        speedMps: 1.19,
+      }),
+      point({
+        clientPointId: '00000000-0000-4000-8000-000000000013',
+        longitude: -0.00003,
+        recordedAt: '2026-08-10T12:00:20.000Z',
+        speedMps: 1.19,
+      }),
+    ]);
+
+    expect(result.metrics.distanceMeters).toBe(0);
+    expect(result.metrics.maximumSpeedMps).toBe(0);
+    expect(result.metrics.averageSpeedMps).toBe(0);
+  });
+
   it('rejects low-accuracy points and impossible jumps without corrupting metrics', () => {
     const result = calculateTripMetrics([
       point({ clientPointId: '00000000-0000-4000-8000-000000000001' }),
