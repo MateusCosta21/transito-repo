@@ -108,7 +108,7 @@ export function TripDetailPage({ api = tripApi }: { api?: TripApi }) {
         <TripTimeline trip={trip} />
       </section>
       {trip.destination ? (
-        <button className="secondary-button" onClick={() => openWaze(trip.destination!)}>
+        <button className="secondary-button" onClick={() => void openWaze(trip.destination!)}>
           Abrir destino no Waze
         </button>
       ) : null}

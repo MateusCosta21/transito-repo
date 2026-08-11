@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildWazeUrl, openWaze } from './waze.js';
+import { buildWazeAppUrl, buildWazeUrl, openWaze } from './waze.js';
 
 describe('Waze navigation', () => {
   it('builds the exact encoded universal deep link', () => {
@@ -15,13 +15,38 @@ describe('Waze navigation', () => {
     );
   });
 
-  it('opens only the external navigator without trip-state effects', () => {
+  it('opens only the external navigator without trip-state effects', async () => {
     const opener = vi.fn();
-    openWaze({ label: 'Praia do Futuro, Fortaleza - CE' }, opener);
+    await openWaze({ label: 'Praia do Futuro, Fortaleza - CE' }, { isNative: false, opener });
     expect(opener).toHaveBeenCalledWith(
       'https://waze.com/ul?q=Praia+do+Futuro%2C+Fortaleza+-+CE&navigate=yes&utm_source=diario_de_estrada',
       '_blank',
       'noopener,noreferrer',
     );
+  });
+
+  it('opens the installed Waze app directly on native Android', async () => {
+    const launcher = {
+      canOpenUrl: vi.fn().mockResolvedValue({ value: true }),
+      openUrl: vi.fn().mockResolvedValue({ completed: true }),
+    };
+    await openWaze({ label: 'Praia do Futuro, Fortaleza - CE' }, { isNative: true, launcher });
+    expect(buildWazeAppUrl({ label: 'Praia do Futuro, Fortaleza - CE' })).toBe(
+      'waze://?q=Praia+do+Futuro%2C+Fortaleza+-+CE&navigate=yes&utm_source=diario_de_estrada',
+    );
+    expect(launcher.openUrl).toHaveBeenCalledWith({
+      url: 'waze://?q=Praia+do+Futuro%2C+Fortaleza+-+CE&navigate=yes&utm_source=diario_de_estrada',
+    });
+  });
+
+  it('falls back to the universal link when Waze is not installed', async () => {
+    const launcher = {
+      canOpenUrl: vi.fn().mockResolvedValue({ value: false }),
+      openUrl: vi.fn().mockResolvedValue({ completed: true }),
+    };
+    await openWaze({ label: 'Fortaleza' }, { isNative: true, launcher });
+    expect(launcher.openUrl).toHaveBeenCalledWith({
+      url: 'https://waze.com/ul?q=Fortaleza&navigate=yes&utm_source=diario_de_estrada',
+    });
   });
 });

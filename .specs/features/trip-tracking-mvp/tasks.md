@@ -480,6 +480,19 @@ T22 → T23 → T24 → T25
 **Gate**: Quick API plus strict API check/build
 **Commit**: `fix(metrics): suppress stationary GPS noise`
 
+### T29: Launch Waze directly from Android
+
+**Status**: Complete (`perf(navigation): launch Waze directly on Android`)
+
+**What**: Use the native Android app launcher with the `waze://` scheme and retain the official universal URL when Waze is unavailable or the app runs on web.
+**Where**: Waze helper/tests, Android manifest and Capacitor dependency
+**Depends on**: T28
+**Requirement**: TRIP-11
+**Done when**: installed Waze receives the exact encoded app URL without a browser hop; missing Waze receives the exact HTTPS fallback; opening navigation does not mutate trip state.
+**Tests**: Waze unit tests and Android manifest inspection
+**Gate**: Quick Web plus strict check/build and audit
+**Commit**: `perf(navigation): launch Waze directly on Android`
+
 ## Phase Execution Map
 
 ```text

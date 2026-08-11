@@ -1,4 +1,6 @@
 import { destinationSchema, type Destination } from '@trip/shared';
+import { AppLauncher } from '@capacitor/app-launcher';
+import { Capacitor } from '@capacitor/core';
 
 const key = (tripId: string) => `trip-destination:${tripId}`;
 
@@ -13,8 +15,33 @@ export function buildWazeUrl(destination: Destination): string {
   return `https://waze.com/ul?${query.toString()}`;
 }
 
-export function openWaze(destination: Destination, opener: typeof window.open = window.open): void {
-  opener(buildWazeUrl(destination), '_blank', 'noopener,noreferrer');
+export function buildWazeAppUrl(destination: Destination): string {
+  return buildWazeUrl(destination).replace('https://waze.com/ul?', 'waze://?');
+}
+
+interface WazeLauncher {
+  canOpenUrl(options: { url: string }): Promise<{ value: boolean }>;
+  openUrl(options: { url: string }): Promise<{ completed: boolean }>;
+}
+
+export async function openWaze(
+  destination: Destination,
+  options: {
+    isNative?: boolean;
+    launcher?: WazeLauncher;
+    opener?: typeof window.open;
+  } = {},
+): Promise<void> {
+  if (options.isNative ?? Capacitor.isNativePlatform()) {
+    const launcher = options.launcher ?? AppLauncher;
+    const appUrl = buildWazeAppUrl(destination);
+    const target = (await launcher.canOpenUrl({ url: 'waze://' })).value
+      ? appUrl
+      : buildWazeUrl(destination);
+    await launcher.openUrl({ url: target });
+    return;
+  }
+  (options.opener ?? window.open)(buildWazeUrl(destination), '_blank', 'noopener,noreferrer');
 }
 
 export function storeActiveDestination(tripId: string, destination: Destination): void {

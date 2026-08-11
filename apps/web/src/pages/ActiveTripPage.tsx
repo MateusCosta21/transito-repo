@@ -209,7 +209,7 @@ export function ActiveTripPage({
       ) : null}
       <div className="active-actions">
         {destination ? (
-          <button className="secondary-button" onClick={() => openWaze(destination)}>
+          <button className="secondary-button" onClick={() => void openWaze(destination)}>
             Abrir destino no Waze
           </button>
         ) : null}
