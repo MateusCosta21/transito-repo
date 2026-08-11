@@ -40,12 +40,11 @@ export function calculateTripMetrics(
   const maximumAccuracyM = options.maximumAccuracyM ?? 50;
   const maximumPlausibleSpeedMps = options.maximumPlausibleSpeedMps ?? 60;
   const rejectedPoints: MetricRejection[] = [];
-  const accurate = points
-    .filter((item) => {
-      if (item.accuracyM <= maximumAccuracyM) return true;
-      rejectedPoints.push({ clientPointId: item.clientPointId, reason: 'LOW_ACCURACY' });
-      return false;
-    });
+  const accurate = points.filter((item) => {
+    if (item.accuracyM <= maximumAccuracyM) return true;
+    rejectedPoints.push({ clientPointId: item.clientPointId, reason: 'LOW_ACCURACY' });
+    return false;
+  });
   accurate.sort((left, right) => Date.parse(left.recordedAt) - Date.parse(right.recordedAt));
   const acceptedPoints: MetricPoint[] = [];
   let distanceMeters = 0;
@@ -54,9 +53,11 @@ export function calculateTripMetrics(
   for (const current of accurate) {
     const previous = acceptedPoints.at(-1);
     if (previous) {
-      const elapsedSeconds = (Date.parse(current.recordedAt) - Date.parse(previous.recordedAt)) / 1_000;
+      const elapsedSeconds =
+        (Date.parse(current.recordedAt) - Date.parse(previous.recordedAt)) / 1_000;
       const segmentDistance = haversineDistanceMeters(previous, current);
-      const derivedSpeed = elapsedSeconds > 0 ? segmentDistance / elapsedSeconds : Number.POSITIVE_INFINITY;
+      const derivedSpeed =
+        elapsedSeconds > 0 ? segmentDistance / elapsedSeconds : Number.POSITIVE_INFINITY;
       if (derivedSpeed > maximumPlausibleSpeedMps) {
         rejectedPoints.push({ clientPointId: current.clientPointId, reason: 'IMPLAUSIBLE_SPEED' });
         continue;
@@ -72,7 +73,8 @@ export function calculateTripMetrics(
 
   const first = acceptedPoints[0];
   const last = acceptedPoints.at(-1);
-  const totalDurationMs = first && last ? Math.max(0, Date.parse(last.recordedAt) - Date.parse(first.recordedAt)) : 0;
+  const totalDurationMs =
+    first && last ? Math.max(0, Date.parse(last.recordedAt) - Date.parse(first.recordedAt)) : 0;
   const stoppedDurationMs = Math.min(options.stoppedDurationMs ?? 0, totalDurationMs);
   const movingDurationMs = totalDurationMs - stoppedDurationMs;
   const averageSpeedMps = movingDurationMs > 0 ? distanceMeters / (movingDurationMs / 1_000) : 0;

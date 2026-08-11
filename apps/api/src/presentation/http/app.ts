@@ -59,7 +59,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     allowList: (request) => request.url.startsWith('/health/'),
   });
 
-  const tripRepository = options.tripRepository ??
+  const tripRepository =
+    options.tripRepository ??
     (database instanceof Object && 'connect' in database
       ? new PostgresTripRepository(database as pg.Pool)
       : undefined);

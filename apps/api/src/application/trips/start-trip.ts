@@ -18,7 +18,10 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 async function snapshot(repository: TripRepository, tripId: string): Promise<TripSnapshot> {
-  const [trip, points] = await Promise.all([repository.findById(tripId), repository.getLocations(tripId)]);
+  const [trip, points] = await Promise.all([
+    repository.findById(tripId),
+    repository.getLocations(tripId),
+  ]);
   if (!trip) throw new TripOperationError(404, 'TRIP_NOT_FOUND', 'Viagem não encontrada.');
   return {
     tripId: trip.tripId,
@@ -45,7 +48,11 @@ export class StartTripService {
       return snapshot(this.repository, trip.tripId);
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new TripOperationError(409, 'TRIP_STATE_CONFLICT', 'Já existe uma viagem em andamento.');
+        throw new TripOperationError(
+          409,
+          'TRIP_STATE_CONFLICT',
+          'Já existe uma viagem em andamento.',
+        );
       }
       throw error;
     }

@@ -39,7 +39,9 @@ describe('DeterministicTripSummaryGenerator', () => {
         stopCount: 0,
       },
     }).content;
-    expect(content).toBe('Viagem registrada. Distância de 800 m em 2 min. Nenhuma parada detectada.');
+    expect(content).toBe(
+      'Viagem registrada. Distância de 800 m em 2 min. Nenhuma parada detectada.',
+    );
     expect(content).not.toMatch(/origem|destino|velocidade|altitude/i);
   });
 

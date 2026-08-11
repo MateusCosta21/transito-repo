@@ -59,9 +59,15 @@ export interface TripRepository {
   findActiveByUserId(userId: string): Promise<TripRecord | null>;
   findById(tripId: string): Promise<TripRecord | null>;
   lockById(tripId: string): Promise<TripRecord | null>;
-  insertLocations(tripId: string, locations: readonly LocationSample[]): Promise<InsertLocationsResult>;
+  insertLocations(
+    tripId: string,
+    locations: readonly LocationSample[],
+  ): Promise<InsertLocationsResult>;
   getLocations(tripId: string): Promise<PersistedLocation[]>;
   saveFinalResult(tripId: string, input: SaveFinalResultInput): Promise<void>;
-  listFinished(userId: string, options: { limit: number; cursor?: string | undefined }): Promise<HistoryPage>;
+  listFinished(
+    userId: string,
+    options: { limit: number; cursor?: string | undefined },
+  ): Promise<HistoryPage>;
   getDetail(tripId: string): Promise<TripDetailRecord | null>;
 }

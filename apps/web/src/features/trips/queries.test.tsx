@@ -7,7 +7,9 @@ import type { TripApi } from '../../infrastructure/api/trip-api-client.js';
 import { tripKeys, useFinishTrip, useStartTrip } from './queries.js';
 
 function wrapper(client: QueryClient) {
-  return ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
 }
 
 describe('trip query mutations', () => {
@@ -16,7 +18,9 @@ describe('trip query mutations', () => {
     ['finish', useFinishTrip],
   ] as const)('invalidates active, history and detail after %s', async (_name, useMutationHook) => {
     const startTrip = vi.fn().mockResolvedValue({ tripId: '10000000-0000-4000-8000-000000000001' });
-    const finishTrip = vi.fn().mockResolvedValue({ tripId: '10000000-0000-4000-8000-000000000001' });
+    const finishTrip = vi
+      .fn()
+      .mockResolvedValue({ tripId: '10000000-0000-4000-8000-000000000001' });
     const api = { startTrip, finishTrip } as unknown as TripApi;
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const invalidate = vi.spyOn(client, 'invalidateQueries');

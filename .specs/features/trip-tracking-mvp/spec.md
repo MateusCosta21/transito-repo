@@ -14,36 +14,36 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 
 ## Out of Scope
 
-| Feature | Reason |
-| --- | --- |
-| Rastreamento real em background no Android | Requer plugin/serviço nativo, permissões, notificação persistente e testes em aparelho; o MVP entrega o contrato e documentação, não simulação web |
-| Publicação e assinatura na Play Store | Etapa de distribuição posterior |
-| Provedor externo de IA | O MVP usa `TripSummaryGenerator` determinístico no backend |
-| Identificação automática de POIs | Fase futura já prevista por interface/modelagem |
-| Navegação própria ou ingestão de rota do Waze | Waze é somente navegador via deep link |
-| Recuperação de senha, OAuth e gestão completa de conta | Fora do núcleo de rastreamento do MVP |
-| Geocodificação/reverse geocoding paga | Origem/destino usam rótulos fornecidos ou fallback por coordenadas |
+| Feature                                                | Reason                                                                                                                                             |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rastreamento real em background no Android             | Requer plugin/serviço nativo, permissões, notificação persistente e testes em aparelho; o MVP entrega o contrato e documentação, não simulação web |
+| Publicação e assinatura na Play Store                  | Etapa de distribuição posterior                                                                                                                    |
+| Provedor externo de IA                                 | O MVP usa `TripSummaryGenerator` determinístico no backend                                                                                         |
+| Identificação automática de POIs                       | Fase futura já prevista por interface/modelagem                                                                                                    |
+| Navegação própria ou ingestão de rota do Waze          | Waze é somente navegador via deep link                                                                                                             |
+| Recuperação de senha, OAuth e gestão completa de conta | Fora do núcleo de rastreamento do MVP                                                                                                              |
+| Geocodificação/reverse geocoding paga                  | Origem/destino usam rótulos fornecidos ou fallback por coordenadas                                                                                 |
 
 ## Assumptions & Open Questions
 
-| Assumption / decision | Chosen default | Rationale | Confirmed? |
-| --- | --- | --- | --- |
-| Identidade no MVP | Um usuário de demonstração criado na migration; a tela de entrada seleciona essa identidade sem autenticação real | Permite testar o fluxo completo sem fingir segurança; autenticação real fica explicitamente fora do escopo | sim |
-| Execução web | Rastreamento somente enquanto a página está ativa; nenhuma promessa de background no navegador | A plataforma web não garante captura contínua com tela bloqueada |
-| Conectividade intermitente | Pontos pendentes permanecem em fila local e são reenviados em lotes ordenados | Evita perda imediata de dados no fluxo mobile sem transformar o MVP em sistema offline completo |
-| Parada padrão | `STOP_MIN_DURATION=180000 ms`, `STOP_RADIUS_METERS=35`, `STOP_MAX_SPEED_MPS=1.5` | Três minutos diferencia semáforos de paradas reais; todos os valores são configuráveis |
-| Captura padrão | `GPS_INTERVAL=10000 ms`, `GPS_MIN_DISTANCE=10 m`, `GPS_MAX_ACCURACY=50 m` | Equilibra bateria, densidade e ruído para um primeiro baseline testável |
-| Pontos anômalos | Rejeitar accuracy inválida/alta, timestamps regressivos e velocidade derivada acima de `GPS_MAX_PLAUSIBLE_SPEED_MPS=60` | Impede saltos de GPS de corromper métricas sem inventar correções |
-| Cálculo de distância | Soma das distâncias geodésicas entre pontos válidos consecutivos, em ordem de timestamp | Resultado auditável e derivado apenas do GPS |
-| Tempo em movimento/parado | Tempo parado é a soma de paradas detectadas; tempo em movimento é duração total menos tempo parado | Regra simples, determinística e coerente para o MVP |
-| Velocidade média | Distância total dividida pelo tempo em movimento; zero quando não houver movimento | Evita diluir a velocidade pelas paradas |
-| Velocidade máxima | Maior velocidade GPS válida; quando ausente, maior velocidade derivada válida entre pontos | Usa dados reais e omite valores impossíveis |
-| Ingestão duplicada | Cada ponto leva `clientPointId` único por viagem; repetição retorna sucesso sem duplicar | Torna reenvios seguros |
-| Concorrência | Uma única viagem ativa por usuário, protegida no banco; finalizar viagem é idempotente | Evita estados conflitantes e tolera retry mobile |
-| Retenção | Sem expiração automática no MVP | Exclusão/privacidade precisa de requisito de produto próprio |
-| Rate limiting | Limite conservador por IP nas rotas e limite explícito de pontos por lote | Protege a API sem autenticação completa |
-| Mapa | Leaflet + tiles OpenStreetMap com atribuição; sem chave externa | Adequado ao MVP e desacoplado da captura GPS |
-| Portas verificadas em 2026-08-10 | frontend `4310`, API `3000`, banco `5432` | `5173`, `4200` e `5434` estavam ocupadas; as escolhidas estavam livres | sim |
+| Assumption / decision            | Chosen default                                                                                                          | Rationale                                                                                                  | Confirmed? |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------- |
+| Identidade no MVP                | Um usuário de demonstração criado na migration; a tela de entrada seleciona essa identidade sem autenticação real       | Permite testar o fluxo completo sem fingir segurança; autenticação real fica explicitamente fora do escopo | sim        |
+| Execução web                     | Rastreamento somente enquanto a página está ativa; nenhuma promessa de background no navegador                          | A plataforma web não garante captura contínua com tela bloqueada                                           |
+| Conectividade intermitente       | Pontos pendentes permanecem em fila local e são reenviados em lotes ordenados                                           | Evita perda imediata de dados no fluxo mobile sem transformar o MVP em sistema offline completo            |
+| Parada padrão                    | `STOP_MIN_DURATION=180000 ms`, `STOP_RADIUS_METERS=35`, `STOP_MAX_SPEED_MPS=1.5`                                        | Três minutos diferencia semáforos de paradas reais; todos os valores são configuráveis                     |
+| Captura padrão                   | `GPS_INTERVAL=10000 ms`, `GPS_MIN_DISTANCE=10 m`, `GPS_MAX_ACCURACY=50 m`                                               | Equilibra bateria, densidade e ruído para um primeiro baseline testável                                    |
+| Pontos anômalos                  | Rejeitar accuracy inválida/alta, timestamps regressivos e velocidade derivada acima de `GPS_MAX_PLAUSIBLE_SPEED_MPS=60` | Impede saltos de GPS de corromper métricas sem inventar correções                                          |
+| Cálculo de distância             | Soma das distâncias geodésicas entre pontos válidos consecutivos, em ordem de timestamp                                 | Resultado auditável e derivado apenas do GPS                                                               |
+| Tempo em movimento/parado        | Tempo parado é a soma de paradas detectadas; tempo em movimento é duração total menos tempo parado                      | Regra simples, determinística e coerente para o MVP                                                        |
+| Velocidade média                 | Distância total dividida pelo tempo em movimento; zero quando não houver movimento                                      | Evita diluir a velocidade pelas paradas                                                                    |
+| Velocidade máxima                | Maior velocidade GPS válida; quando ausente, maior velocidade derivada válida entre pontos                              | Usa dados reais e omite valores impossíveis                                                                |
+| Ingestão duplicada               | Cada ponto leva `clientPointId` único por viagem; repetição retorna sucesso sem duplicar                                | Torna reenvios seguros                                                                                     |
+| Concorrência                     | Uma única viagem ativa por usuário, protegida no banco; finalizar viagem é idempotente                                  | Evita estados conflitantes e tolera retry mobile                                                           |
+| Retenção                         | Sem expiração automática no MVP                                                                                         | Exclusão/privacidade precisa de requisito de produto próprio                                               |
+| Rate limiting                    | Limite conservador por IP nas rotas e limite explícito de pontos por lote                                               | Protege a API sem autenticação completa                                                                    |
+| Mapa                             | Leaflet + tiles OpenStreetMap com atribuição; sem chave externa                                                         | Adequado ao MVP e desacoplado da captura GPS                                                               |
+| Portas verificadas em 2026-08-10 | frontend `4310`, API `3000`, banco `5432`                                                                               | `5173`, `4200` e `5434` estavam ocupadas; as escolhidas estavam livres                                     | sim        |
 
 **Open questions:** nenhuma — os defaults foram aprovados para iniciar a implementação.
 
@@ -162,37 +162,37 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 
 ## Implicit-Requirement Dimensions
 
-| Dimension | Resolution |
-| --- | --- |
-| Input validation & bounds | Coordenadas, timestamps, accuracy, tamanho de lote e IDs validados por schema no backend |
-| Failure / partial-failure states | Captura inicial é atômica; fila local trata falha posterior; finalização transacional |
-| Idempotency / retry / duplicate handling | `clientPointId` único e finish idempotente |
-| Auth boundaries & rate limits | Usuário demo fixo no MVP; rate limit por IP; autenticação real explicitamente fora do escopo |
-| Concurrency / ordering | Índice parcial garante uma viagem ativa; timestamps monotônicos e locks/transação na finalização |
-| Data lifecycle / expiry | Sem expiração automática; exclusão fica para requisito futuro |
-| Observability | Logs JSON com request id, trip id, evento e razão de rejeição, sem coordenadas completas no log normal |
-| External-dependency failure | Waze e tiles não bloqueiam captura; resumo local não depende de API externa |
-| State-transition integrity | `ACTIVE -> FINISHED`; demais transições rejeitadas; finish repetido é idempotente |
+| Dimension                                | Resolution                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Input validation & bounds                | Coordenadas, timestamps, accuracy, tamanho de lote e IDs validados por schema no backend               |
+| Failure / partial-failure states         | Captura inicial é atômica; fila local trata falha posterior; finalização transacional                  |
+| Idempotency / retry / duplicate handling | `clientPointId` único e finish idempotente                                                             |
+| Auth boundaries & rate limits            | Usuário demo fixo no MVP; rate limit por IP; autenticação real explicitamente fora do escopo           |
+| Concurrency / ordering                   | Índice parcial garante uma viagem ativa; timestamps monotônicos e locks/transação na finalização       |
+| Data lifecycle / expiry                  | Sem expiração automática; exclusão fica para requisito futuro                                          |
+| Observability                            | Logs JSON com request id, trip id, evento e razão de rejeição, sem coordenadas completas no log normal |
+| External-dependency failure              | Waze e tiles não bloqueiam captura; resumo local não depende de API externa                            |
+| State-transition integrity               | `ACTIVE -> FINISHED`; demais transições rejeitadas; finish repetido é idempotente                      |
 
 ## Requirement Traceability
 
-| Requirement ID | Story | Status |
-| --- | --- | --- |
-| TRIP-01 | Iniciar e registrar viagem | Complete (T19) |
-| TRIP-02 | Validar e tornar ingestão idempotente | Complete (T13, T24) |
-| TRIP-03 | Fila de sincronização local | Complete (T19) |
-| TRIP-04 | Tela de viagem ativa e mapa | Complete (T19) |
-| TRIP-05 | Detectar paradas | Complete (T14) |
-| TRIP-06 | Calcular métricas | Complete (T14) |
-| TRIP-07 | Finalizar de forma transacional/idempotente | Complete (T14) |
-| TRIP-08 | Gerar resumo determinístico | Complete (T14) |
-| TRIP-09 | Exibir detalhe e timeline | Complete (T21) |
-| TRIP-10 | Histórico | Complete (T20) |
-| TRIP-11 | Deep link do Waze | Complete (T22) |
-| TRIP-12 | Docker/PostGIS/healthchecks | Complete (T4, T5, T24, T25) |
-| TRIP-13 | Abstração web/Capacitor/background | Complete (T7, T23, T25) |
-| TRIP-14 | Validação, erros e logs | Complete (T2, T5, T13, T25) |
-| TRIP-15 | Configurações e tema | Complete (T22) |
+| Requirement ID | Story                                       | Status                      |
+| -------------- | ------------------------------------------- | --------------------------- |
+| TRIP-01        | Iniciar e registrar viagem                  | Complete (T19)              |
+| TRIP-02        | Validar e tornar ingestão idempotente       | Complete (T13, T24)         |
+| TRIP-03        | Fila de sincronização local                 | Complete (T19)              |
+| TRIP-04        | Tela de viagem ativa e mapa                 | Complete (T19)              |
+| TRIP-05        | Detectar paradas                            | Complete (T14)              |
+| TRIP-06        | Calcular métricas                           | Complete (T14)              |
+| TRIP-07        | Finalizar de forma transacional/idempotente | Complete (T14)              |
+| TRIP-08        | Gerar resumo determinístico                 | Complete (T14)              |
+| TRIP-09        | Exibir detalhe e timeline                   | Complete (T21)              |
+| TRIP-10        | Histórico                                   | Complete (T20)              |
+| TRIP-11        | Deep link do Waze                           | Complete (T22)              |
+| TRIP-12        | Docker/PostGIS/healthchecks                 | Complete (T4, T5, T24, T25) |
+| TRIP-13        | Abstração web/Capacitor/background          | Complete (T7, T23, T25)     |
+| TRIP-14        | Validação, erros e logs                     | Complete (T2, T5, T13, T25) |
+| TRIP-15        | Configurações e tema                        | Complete (T22)              |
 
 **Coverage:** 15 requisitos implementados e cobertos pelas tarefas T1–T25; 0 pendentes.
 

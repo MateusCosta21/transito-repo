@@ -81,6 +81,8 @@ describe('calculateTripMetrics', () => {
       { clientPointId: '00000000-0000-4000-8000-000000000002', reason: 'IMPLAUSIBLE_SPEED' },
     ]);
     expect(result.metrics.distanceMeters).toBe(0);
-    expect(Object.values(result.metrics).every((value) => Number.isFinite(value) && value >= 0)).toBe(true);
+    expect(
+      Object.values(result.metrics).every((value) => Number.isFinite(value) && value >= 0),
+    ).toBe(true);
   });
 });

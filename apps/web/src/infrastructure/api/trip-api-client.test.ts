@@ -35,35 +35,67 @@ afterEach(() => vi.restoreAllMocks());
 describe('TripApiClient', () => {
   it('sends the exact start payload and parses the trip snapshot', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify(snapshot), { status: 201, headers: { 'content-type': 'application/json' } }),
+      new Response(JSON.stringify(snapshot), {
+        status: 201,
+        headers: { 'content-type': 'application/json' },
+      }),
     );
     const client = new TripApiClient('/api/v1', fetcher);
-    const payload = { destination: { latitude: point.latitude, longitude: point.longitude, label: 'Praia do Futuro' }, firstLocation: point };
+    const payload = {
+      destination: {
+        latitude: point.latitude,
+        longitude: point.longitude,
+        label: 'Praia do Futuro',
+      },
+      firstLocation: point,
+    };
 
     await expect(client.startTrip(payload)).resolves.toEqual(snapshot);
-    expect(fetcher).toHaveBeenCalledWith('/api/v1/trips', expect.objectContaining({
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }));
+    expect(fetcher).toHaveBeenCalledWith(
+      '/api/v1/trips',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    );
   });
 
   it('maps an empty active response to null', async () => {
-    const client = new TripApiClient('/api/v1', vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 })));
+    const client = new TripApiClient(
+      '/api/v1',
+      vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 })),
+    );
     await expect(client.getActiveTrip()).resolves.toBeNull();
   });
 
   it('propagates abort and preserves the request signal', async () => {
     const controller = new AbortController();
-    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new DOMException('Aborted', 'AbortError'));
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockRejectedValue(new DOMException('Aborted', 'AbortError'));
     const client = new TripApiClient('/api/v1', fetcher);
-    await expect(client.listTrips(undefined, 20, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
-    expect(fetcher).toHaveBeenCalledWith('/api/v1/trips?limit=20', expect.objectContaining({ signal: controller.signal }));
+    await expect(client.listTrips(undefined, 20, controller.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    expect(fetcher).toHaveBeenCalledWith(
+      '/api/v1/trips?limit=20',
+      expect.objectContaining({ signal: controller.signal }),
+    );
   });
 
   it('returns stable server error fields', async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ error: {
-      code: 'TRIP_STATE_CONFLICT', message: 'Já existe uma viagem ativa.', requestId: 'req-7',
-    } }), { status: 409, headers: { 'content-type': 'application/json' } }));
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            code: 'TRIP_STATE_CONFLICT',
+            message: 'Já existe uma viagem ativa.',
+            requestId: 'req-7',
+          },
+        }),
+        { status: 409, headers: { 'content-type': 'application/json' } },
+      ),
+    );
     const client = new TripApiClient('/api/v1', fetcher);
     await expect(client.finishTrip(snapshot.tripId)).rejects.toEqual(
       new ApiError(409, 'TRIP_STATE_CONFLICT', 'Já existe uma viagem ativa.', 'req-7'),
@@ -71,9 +103,15 @@ describe('TripApiClient', () => {
   });
 
   it('rejects malformed success payloads', async () => {
-    const client = new TripApiClient('/api/v1', vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify({ status: 'invented' }), { status: 200, headers: { 'content-type': 'application/json' } }),
-    ));
+    const client = new TripApiClient(
+      '/api/v1',
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(JSON.stringify({ status: 'invented' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    );
     await expect(client.getActiveTrip()).rejects.toMatchObject({ code: 'DEPENDENCY_UNAVAILABLE' });
   });
 });

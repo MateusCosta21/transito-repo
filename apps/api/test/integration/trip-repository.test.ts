@@ -47,8 +47,16 @@ suite('PostgresTripRepository', () => {
       startedAt: '2026-08-10T10:00:00.000Z',
       firstLocation: location('20000000-0000-4000-8000-000000000001', '2026-08-10T10:00:00.000Z'),
     });
-    const later = location('20000000-0000-4000-8000-000000000002', '2026-08-10T10:02:00.000Z', -38.49);
-    const middle = location('20000000-0000-4000-8000-000000000003', '2026-08-10T10:01:00.000Z', -38.495);
+    const later = location(
+      '20000000-0000-4000-8000-000000000002',
+      '2026-08-10T10:02:00.000Z',
+      -38.49,
+    );
+    const middle = location(
+      '20000000-0000-4000-8000-000000000003',
+      '2026-08-10T10:01:00.000Z',
+      -38.495,
+    );
     expect(await repository.insertLocations(trip.tripId, [later, middle])).toEqual({
       insertedClientPointIds: [later.clientPointId, middle.clientPointId],
       duplicateClientPointIds: [],
@@ -59,16 +67,18 @@ suite('PostgresTripRepository', () => {
       duplicateClientPointIds: [middle.clientPointId],
       divergentClientPointIds: [],
     });
-    expect((await repository.getLocations(trip.tripId)).map((point) => point.clientPointId)).toEqual([
-      '20000000-0000-4000-8000-000000000001',
-      middle.clientPointId,
-      later.clientPointId,
-    ]);
+    expect(
+      (await repository.getLocations(trip.tripId)).map((point) => point.clientPointId),
+    ).toEqual(['20000000-0000-4000-8000-000000000001', middle.clientPointId, later.clientPointId]);
   });
 
   it('detects a divergent duplicate without mutating the stored point', async () => {
     const initial = location('30000000-0000-4000-8000-000000000001', '2026-08-10T10:00:00.000Z');
-    const trip = await repository.createTrip({ userId, startedAt: initial.recordedAt, firstLocation: initial });
+    const trip = await repository.createTrip({
+      userId,
+      startedAt: initial.recordedAt,
+      firstLocation: initial,
+    });
     const result = await repository.insertLocations(trip.tripId, [{ ...initial, longitude: -39 }]);
     expect(result.divergentClientPointIds).toEqual([initial.clientPointId]);
     expect((await repository.getLocations(trip.tripId))[0]?.longitude).toBeCloseTo(-38.5, 6);
@@ -80,7 +90,10 @@ suite('PostgresTripRepository', () => {
         await transaction.createTrip({
           userId,
           startedAt: '2026-08-10T10:00:00.000Z',
-          firstLocation: location('40000000-0000-4000-8000-000000000001', '2026-08-10T10:00:00.000Z'),
+          firstLocation: location(
+            '40000000-0000-4000-8000-000000000001',
+            '2026-08-10T10:00:00.000Z',
+          ),
         });
         throw new Error('forced rollback');
       }),
@@ -99,8 +112,25 @@ suite('PostgresTripRepository', () => {
     await repository.saveFinalResult(older.tripId, {
       finishedAt: '2026-08-10T10:10:00.000Z',
       endLocation: { latitude: -3.71, longitude: -38.49 },
-      metrics: { distanceMeters: 1000, totalDurationMs: 600000, movingDurationMs: 420000, stoppedDurationMs: 180000, averageSpeedMps: 2.38, maximumSpeedMps: 5, stopCount: 1 },
-      stops: [{ sequence: 0, startedAt: '2026-08-10T10:02:00.000Z', endedAt: '2026-08-10T10:05:00.000Z', durationMs: 180000, latitude: -3.7, longitude: -38.5 }],
+      metrics: {
+        distanceMeters: 1000,
+        totalDurationMs: 600000,
+        movingDurationMs: 420000,
+        stoppedDurationMs: 180000,
+        averageSpeedMps: 2.38,
+        maximumSpeedMps: 5,
+        stopCount: 1,
+      },
+      stops: [
+        {
+          sequence: 0,
+          startedAt: '2026-08-10T10:02:00.000Z',
+          endedAt: '2026-08-10T10:05:00.000Z',
+          durationMs: 180000,
+          latitude: -3.7,
+          longitude: -38.5,
+        },
+      ],
       summary: { generator: 'deterministic-v1', content: 'Resumo factual.' },
     });
     const newer = await repository.createTrip({
@@ -111,12 +141,23 @@ suite('PostgresTripRepository', () => {
     await repository.saveFinalResult(newer.tripId, {
       finishedAt: '2026-08-10T12:01:00.000Z',
       endLocation: { latitude: -3.7, longitude: -38.5 },
-      metrics: { distanceMeters: 0, totalDurationMs: 60000, movingDurationMs: 60000, stoppedDurationMs: 0, averageSpeedMps: 0, maximumSpeedMps: 0, stopCount: 0 },
+      metrics: {
+        distanceMeters: 0,
+        totalDurationMs: 60000,
+        movingDurationMs: 60000,
+        stoppedDurationMs: 0,
+        averageSpeedMps: 0,
+        maximumSpeedMps: 0,
+        stopCount: 0,
+      },
       stops: [],
       summary: { generator: 'deterministic-v1', content: 'Sem deslocamento.' },
     });
     const firstPage = await repository.listFinished(userId, { limit: 1 });
-    const secondPage = await repository.listFinished(userId, { limit: 1, cursor: firstPage.nextCursor ?? undefined });
+    const secondPage = await repository.listFinished(userId, {
+      limit: 1,
+      cursor: firstPage.nextCursor ?? undefined,
+    });
     expect(firstPage.items.map((trip) => trip.tripId)).toEqual([newer.tripId]);
     expect(secondPage.items.map((trip) => trip.tripId)).toEqual([older.tripId]);
     expect(await repository.getDetail(older.tripId)).toMatchObject({

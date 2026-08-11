@@ -23,32 +23,50 @@ function useTripInvalidation() {
 }
 
 export function useActiveTrip(api: TripApi = tripApi) {
-  return useQuery({ queryKey: tripKeys.active, queryFn: ({ signal }) => api.getActiveTrip(signal) });
+  return useQuery({
+    queryKey: tripKeys.active,
+    queryFn: ({ signal }) => api.getActiveTrip(signal),
+  });
 }
 
 export function useTripHistory(limit = 20, api: TripApi = tripApi) {
   return useInfiniteQuery({
-    queryKey: tripKeys.history(limit), initialPageParam: undefined as string | undefined,
+    queryKey: tripKeys.history(limit),
+    initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) => api.listTrips(pageParam, limit, signal),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 }
 
 export function useTripDetail(id: string, api: TripApi = tripApi) {
-  return useQuery({ queryKey: tripKeys.detail(id), queryFn: ({ signal }) => api.getTrip(id, signal), enabled: Boolean(id) });
+  return useQuery({
+    queryKey: tripKeys.detail(id),
+    queryFn: ({ signal }) => api.getTrip(id, signal),
+    enabled: Boolean(id),
+  });
 }
 
 export function useStartTrip(api: TripApi = tripApi) {
   const invalidate = useTripInvalidation();
-  return useMutation({ mutationFn: (payload: StartTripRequest) => api.startTrip(payload), onSuccess: invalidate });
+  return useMutation({
+    mutationFn: (payload: StartTripRequest) => api.startTrip(payload),
+    onSuccess: invalidate,
+  });
 }
 
 export function useRecordLocations(api: TripApi = tripApi) {
   const invalidate = useTripInvalidation();
-  return useMutation({ mutationFn: ({ tripId, locations }: { tripId: string; locations: LocationSample[] }) => api.recordLocations(tripId, locations), onSuccess: invalidate });
+  return useMutation({
+    mutationFn: ({ tripId, locations }: { tripId: string; locations: LocationSample[] }) =>
+      api.recordLocations(tripId, locations),
+    onSuccess: invalidate,
+  });
 }
 
 export function useFinishTrip(api: TripApi = tripApi) {
   const invalidate = useTripInvalidation();
-  return useMutation({ mutationFn: (tripId: string) => api.finishTrip(tripId), onSuccess: invalidate });
+  return useMutation({
+    mutationFn: (tripId: string) => api.finishTrip(tripId),
+    onSuccess: invalidate,
+  });
 }

@@ -1,20 +1,25 @@
 import type { LocationSample, TripSnapshot } from '@trip/shared';
 
-import { calculateTripMetrics } from '../../domain/trips/trip-metrics.js';
+import { calculateTripMetrics, type MetricRejection } from '../../domain/trips/trip-metrics.js';
 import { buildTripSnapshot, TripOperationError } from './start-trip.js';
 import type { PersistedLocation, TripRepository } from './trip-repository.js';
 
 interface RecordLocationsResponse {
   acceptedClientPointIds: string[];
   rejectedClientPointIds: string[];
+  rejectedPoints: MetricRejection[];
   snapshot: TripSnapshot;
 }
 
 function samePoint(existing: PersistedLocation, incoming: LocationSample): boolean {
-  return existing.recordedAt === incoming.recordedAt && existing.latitude === incoming.latitude &&
-    existing.longitude === incoming.longitude && existing.accuracyM === incoming.accuracyM &&
+  return (
+    existing.recordedAt === incoming.recordedAt &&
+    existing.latitude === incoming.latitude &&
+    existing.longitude === incoming.longitude &&
+    existing.accuracyM === incoming.accuracyM &&
     (existing.speedMps ?? null) === (incoming.speedMps ?? null) &&
-    (existing.altitudeM ?? null) === (incoming.altitudeM ?? null);
+    (existing.altitudeM ?? null) === (incoming.altitudeM ?? null)
+  );
 }
 
 export class RecordLocationsService {
@@ -34,7 +39,11 @@ export class RecordLocationsService {
         const prior = byId.get(point.clientPointId);
         if (prior) {
           if (!samePoint(prior, point)) {
-            throw new TripOperationError(409, 'TRIP_STATE_CONFLICT', 'Um ponto repetido possui dados divergentes.');
+            throw new TripOperationError(
+              409,
+              'TRIP_STATE_CONFLICT',
+              'Um ponto repetido possui dados divergentes.',
+            );
           }
           retries.push(point.clientPointId);
         } else {
@@ -47,18 +56,29 @@ export class RecordLocationsService {
       for (const point of newPoints) {
         const timestamp = Date.parse(point.recordedAt);
         if (timestamp <= previousTimestamp) {
-          throw new TripOperationError(409, 'TRIP_STATE_CONFLICT', 'Os pontos devem estar em ordem cronológica.');
+          throw new TripOperationError(
+            409,
+            'TRIP_STATE_CONFLICT',
+            'Os pontos devem estar em ordem cronológica.',
+          );
         }
         previousTimestamp = timestamp;
       }
 
       const filtered = calculateTripMetrics([...existing, ...newPoints]);
       const rejectedSet = new Set(filtered.rejectedPoints.map((point) => point.clientPointId));
+      const newPointIds = new Set(newPoints.map((point) => point.clientPointId));
+      const rejectedPoints = filtered.rejectedPoints.filter((point) =>
+        newPointIds.has(point.clientPointId),
+      );
       const acceptedNew = newPoints.filter((point) => !rejectedSet.has(point.clientPointId));
       await repository.insertLocations(tripId, acceptedNew);
       return {
         acceptedClientPointIds: [...retries, ...acceptedNew.map((point) => point.clientPointId)],
-        rejectedClientPointIds: newPoints.filter((point) => rejectedSet.has(point.clientPointId)).map((point) => point.clientPointId),
+        rejectedClientPointIds: newPoints
+          .filter((point) => rejectedSet.has(point.clientPointId))
+          .map((point) => point.clientPointId),
+        rejectedPoints,
         snapshot: await buildTripSnapshot(repository, tripId),
       };
     });

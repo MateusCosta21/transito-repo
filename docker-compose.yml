@@ -8,11 +8,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-trip_app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - trip_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -22,14 +22,14 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    command: ["node", "apps/api/dist/src/infrastructure/database/migrate.js"]
+    command: ['node', 'apps/api/dist/src/infrastructure/database/migrate.js']
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-trip_app}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-trip_journal}
       MIGRATIONS_DIR: /workspace/infra/database/migrations
     depends_on:
       db:
         condition: service_healthy
-    restart: "no"
+    restart: 'no'
 
   api:
     build:
@@ -41,14 +41,14 @@ services:
       API_CORS_ORIGIN: ${API_CORS_ORIGIN:-http://localhost:4310}
       DATABASE_URL: postgresql://${POSTGRES_USER:-trip_app}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-trip_journal}
     ports:
-      - "${API_PORT:-3000}:3000"
+      - '${API_PORT:-3000}:3000'
     depends_on:
       db:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health/ready"]
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health/ready']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -59,24 +59,24 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     ports:
-      - "${WEB_PORT:-4310}:8080"
+      - '${WEB_PORT:-4310}:8080'
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/health']
       interval: 5s
       timeout: 3s
       retries: 10
 
   e2e:
     image: mcr.microsoft.com/playwright:v1.55.1-noble
-    profiles: ["test"]
-    network_mode: "service:web"
+    profiles: ['test']
+    network_mode: 'service:web'
     working_dir: /workspace
     volumes:
       - .:/workspace
-    command: ["npm", "run", "test:e2e"]
+    command: ['npm', 'run', 'test:e2e']
     environment:
       PLAYWRIGHT_BASE_URL: http://localhost:8080
     depends_on:

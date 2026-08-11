@@ -57,7 +57,11 @@ export class RadiusDurationStopDetector implements StopDetector {
     for (const current of ordered) {
       if (!candidate) {
         if ((current.speedMps ?? 0) <= this.config.maximumSpeedMps) {
-          candidate = { points: [current], latitude: current.latitude, longitude: current.longitude };
+          candidate = {
+            points: [current],
+            latitude: current.latitude,
+            longitude: current.longitude,
+          };
         }
         continue;
       }
@@ -72,10 +76,7 @@ export class RadiusDurationStopDetector implements StopDetector {
           : 0;
       const speed = current.speedMps ?? derivedSpeed;
       const distanceFromCenter = haversineDistanceMeters(candidate, current);
-      if (
-        speed > this.config.maximumSpeedMps ||
-        distanceFromCenter > this.config.radiusMeters
-      ) {
+      if (speed > this.config.maximumSpeedMps || distanceFromCenter > this.config.radiusMeters) {
         closeCandidate();
         continue;
       }

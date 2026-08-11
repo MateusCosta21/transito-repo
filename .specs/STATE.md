@@ -3,6 +3,7 @@
 ## Decisions
 
 ### AD-001
+
 - **Decision**: usar monorepo npm com `apps/web`, `apps/api` e `packages/shared`.
 - **Reason**: compartilhar contratos sem acoplar domínio, infraestrutura e UI.
 - **Trade-off**: exige configuração de workspaces e builds coordenados.
@@ -11,6 +12,7 @@
 - **Status**: active
 
 ### AD-002
+
 - **Decision**: acessar PostgreSQL/PostGIS por SQL explícito com `pg` e migrations SQL.
 - **Reason**: manter consultas espaciais e transações transparentes, evitando abstrações de ORM no MVP.
 - **Trade-off**: mapeamento manual de rows e mais SQL versionado.
@@ -19,6 +21,7 @@
 - **Status**: active
 
 ### AD-003
+
 - **Decision**: manter regras de métricas/paradas puras e abstrair localização por `LocationProvider`.
 - **Reason**: testar o domínio sem plataforma e permitir providers web, Capacitor foreground e Android background futuro.
 - **Trade-off**: uma fronteira adicional entre UI e APIs de localização.
@@ -27,6 +30,7 @@
 - **Status**: active
 
 ### AD-004
+
 - **Decision**: usar as portas host `4310` para web, `3000` para API e `5432` para PostGIS, todas sobrescrevíveis por ambiente.
 - **Reason**: estavam livres na inspeção de 2026-08-10, enquanto portas Vite/Angular alternativas já estavam ocupadas.
 - **Trade-off**: disponibilidade deve ser revalidada quando o ambiente mudar.
@@ -40,7 +44,7 @@
 - **Phase / Task**: Execute / Phase 4 — T25 complete
 - **Completed**: T1–T25 implementation, full-stack mobile acceptance coverage, Android foreground scaffold and operator documentation
 - **In-progress** (file:line): none
-- **Next step**: independent verifier runs the final spec, coverage and build audit
+- **Next step**: independent verifier re-runs the final audit after the first validation corrections
 - **Blockers**: none
 - **Uncommitted files**: none after the T25 atomic commit
 - **Branch**: `main`

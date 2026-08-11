@@ -23,8 +23,12 @@ function assertValidCursor(cursor: string): void {
     const decoded = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as unknown;
     if (typeof decoded !== 'object' || decoded === null) throw new Error('invalid cursor');
     const value = decoded as Record<string, unknown>;
-    if (typeof value.startedAt !== 'string' || !Number.isFinite(Date.parse(value.startedAt)) ||
-      typeof value.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id)) {
+    if (
+      typeof value.startedAt !== 'string' ||
+      !Number.isFinite(Date.parse(value.startedAt)) ||
+      typeof value.id !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id)
+    ) {
       throw new Error('invalid cursor');
     }
   } catch {
@@ -35,7 +39,10 @@ function assertValidCursor(cursor: string): void {
 export class ListTripsService {
   constructor(private readonly repository: TripRepository) {}
 
-  async execute(options: { limit: number; cursor?: string | undefined }): Promise<TripHistoryResponse> {
+  async execute(options: {
+    limit: number;
+    cursor?: string | undefined;
+  }): Promise<TripHistoryResponse> {
     if (options.cursor) assertValidCursor(options.cursor);
     const page = await this.repository.listFinished(DEMO_USER_ID, options);
     return {

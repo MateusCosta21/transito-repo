@@ -92,7 +92,11 @@ describe('Fastify runtime', () => {
     });
     app.post(
       '/test-validation',
-      { schema: { body: { type: 'object', required: ['name'], properties: { name: { type: 'string' } } } } },
+      {
+        schema: {
+          body: { type: 'object', required: ['name'], properties: { name: { type: 'string' } } },
+        },
+      },
       () => ({ ok: true }),
     );
     apps.push(app);
@@ -102,7 +106,9 @@ describe('Fastify runtime', () => {
     expect(response.json<{ error: { code: string; requestId: string } }>().error.code).toBe(
       'VALIDATION_ERROR',
     );
-    expect(response.json<{ error: { requestId: string } }>().error.requestId).toEqual(expect.any(String));
+    expect(response.json<{ error: { requestId: string } }>().error.requestId).toEqual(
+      expect.any(String),
+    );
   });
 
   it('rate limits writes with a stable error code', async () => {

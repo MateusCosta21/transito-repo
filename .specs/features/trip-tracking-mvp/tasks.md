@@ -13,26 +13,26 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 
 > Generated from codebase, project guidelines, and spec — confirm before Execute. Guidelines found: none — strong defaults applied; the repository began empty.
 
-| Code Layer | Required Test Type | Coverage Expectation | Location Pattern | Run Command |
-| --- | --- | --- | --- | --- |
-| Domain metrics/stops/summary | unit | All branches; 1:1 to TRIP-05/06/08 and every domain edge case | `apps/api/test/unit/**/*.test.ts` | `docker compose run --rm api npm run test:unit` |
-| Application services/controllers | integration | Every route: happy path, validation, state conflict, idempotency and dependency error | `apps/api/test/integration/**/*.test.ts` | `docker compose run --rm api npm run test:integration` |
-| PostgreSQL repository/migrations | integration | Key insert/read/lock/query/index paths and constraint failures against PostGIS | `apps/api/test/integration/**/*.test.ts` | `docker compose run --rm api npm run test:integration` |
-| React components/hooks/providers | unit/component | User-visible states, permission/network errors and payload values | `apps/web/src/**/*.test.ts?(x)` | `docker compose run --rm web npm run test:unit` |
-| Full mobile flow | e2e | Start → GPS points → active metrics → finish → history/detail, plus denied GPS and offline retry | `tests/browser/**/*.spec.ts` | `docker compose run --rm e2e npm run test:e2e` |
-| Config/schema/entity/CSS/Docker/docs | none | Build/schema/health/manual inspection gate only | — | build gate only |
+| Code Layer                           | Required Test Type | Coverage Expectation                                                                             | Location Pattern                         | Run Command                                            |
+| ------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------- | ------------------------------------------------------ |
+| Domain metrics/stops/summary         | unit               | All branches; 1:1 to TRIP-05/06/08 and every domain edge case                                    | `apps/api/test/unit/**/*.test.ts`        | `docker compose run --rm api npm run test:unit`        |
+| Application services/controllers     | integration        | Every route: happy path, validation, state conflict, idempotency and dependency error            | `apps/api/test/integration/**/*.test.ts` | `docker compose run --rm api npm run test:integration` |
+| PostgreSQL repository/migrations     | integration        | Key insert/read/lock/query/index paths and constraint failures against PostGIS                   | `apps/api/test/integration/**/*.test.ts` | `docker compose run --rm api npm run test:integration` |
+| React components/hooks/providers     | unit/component     | User-visible states, permission/network errors and payload values                                | `apps/web/src/**/*.test.ts?(x)`          | `docker compose run --rm web npm run test:unit`        |
+| Full mobile flow                     | e2e                | Start → GPS points → active metrics → finish → history/detail, plus denied GPS and offline retry | `tests/browser/**/*.spec.ts`             | `docker compose run --rm e2e npm run test:e2e`         |
+| Config/schema/entity/CSS/Docker/docs | none               | Build/schema/health/manual inspection gate only                                                  | —                                        | build gate only                                        |
 
 ## Gate Check Commands
 
 > Generated for the approved Docker-only workflow — confirm before Execute.
 
-| Gate Level | When to Use | Command |
-| --- | --- | --- |
-| Quick API | Domain or API unit work | `docker compose run --rm api npm run test:unit` |
-| Quick Web | React/provider unit work | `docker compose run --rm web npm run test:unit` |
-| Full API | Repository/routes | `docker compose run --rm api npm run test:all` |
-| Full Browser | User-facing integrated flow | `docker compose run --rm e2e npm run test:e2e` |
-| Build | Phase completion/config | `docker compose build`; then `docker compose run --rm api npm run check`; then `docker compose run --rm web npm run check` |
+| Gate Level   | When to Use                 | Command                                                                                                                    |
+| ------------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Quick API    | Domain or API unit work     | `docker compose run --rm api npm run test:unit`                                                                            |
+| Quick Web    | React/provider unit work    | `docker compose run --rm web npm run test:unit`                                                                            |
+| Full API     | Repository/routes           | `docker compose run --rm api npm run test:all`                                                                             |
+| Full Browser | User-facing integrated flow | `docker compose run --rm e2e npm run test:e2e`                                                                             |
+| Build        | Phase completion/config     | `docker compose build`; then `docker compose run --rm api npm run check`; then `docker compose run --rm web npm run check` |
 
 ## Execution Plan
 
@@ -453,55 +453,55 @@ All dependencies follow the primary sequential chain. Earlier transitive depende
 
 ## Task Granularity Check
 
-| Task group | Scope | Status |
-| --- | --- | --- |
-| T1–T7 | one cohesive configuration/package/provider deliverable each | ✅ Granular |
-| T8–T10 | one domain function/contract each | ✅ Granular |
-| T11 | one repository adapter and its interface | ✅ Cohesive exception |
-| T12–T15 | one REST operation or cohesive read pair each | ✅ Granular |
-| T16–T17 | one infrastructure boundary each | ✅ Granular |
-| T18–T22 | one user journey/page concern each | ✅ Granular |
-| T23–T25 | one native/test/docs deliverable each | ✅ Granular |
+| Task group | Scope                                                        | Status                |
+| ---------- | ------------------------------------------------------------ | --------------------- |
+| T1–T7      | one cohesive configuration/package/provider deliverable each | ✅ Granular           |
+| T8–T10     | one domain function/contract each                            | ✅ Granular           |
+| T11        | one repository adapter and its interface                     | ✅ Cohesive exception |
+| T12–T15    | one REST operation or cohesive read pair each                | ✅ Granular           |
+| T16–T17    | one infrastructure boundary each                             | ✅ Granular           |
+| T18–T22    | one user journey/page concern each                           | ✅ Granular           |
+| T23–T25    | one native/test/docs deliverable each                        | ✅ Granular           |
 
 ## Diagram-Definition Cross-Check
 
-| Task | Depends On (task body) | Diagram Shows | Status |
-| --- | --- | --- | --- |
-| T1 | none | start | ✅ |
-| T2 | T1 | T1→T2 | ✅ |
-| T3 | T2 | T2→T3 | ✅ |
-| T4 | T3 | T3→T4 | ✅ |
-| T5 | T4 | T4→T5 | ✅ |
-| T6 | T5 | T5→T6 | ✅ |
-| T7 | T6 | T6→T7 | ✅ |
-| T8 | T7 | phase boundary T7→T8 | ✅ |
-| T9 | T8 | T8→T9 | ✅ |
-| T10 | T9 | T9→T10 | ✅ |
-| T11 | T10 | T10→T11 | ✅ |
-| T12 | T11 | T11→T12 | ✅ |
-| T13 | T12 | T12→T13 | ✅ |
-| T14 | T13 | T13→T14 | ✅ |
-| T15 | T14 | T14→T15 | ✅ |
-| T16 | T15 | phase boundary | ✅ |
-| T17 | T16 | T16→T17 | ✅ |
-| T18 | T17 | T17→T18 | ✅ |
-| T19 | T18 | T18→T19 | ✅ |
-| T20 | T19 | T19→T20 | ✅ |
-| T21 | T20 | T20→T21 | ✅ |
-| T22 | T21 | T21→T22 | ✅ |
-| T23 | T22 | phase boundary T22→T23 | ✅ |
-| T24 | T23 | T23→T24 | ✅ |
-| T25 | T24 | T24→T25 | ✅ |
+| Task | Depends On (task body) | Diagram Shows          | Status |
+| ---- | ---------------------- | ---------------------- | ------ |
+| T1   | none                   | start                  | ✅     |
+| T2   | T1                     | T1→T2                  | ✅     |
+| T3   | T2                     | T2→T3                  | ✅     |
+| T4   | T3                     | T3→T4                  | ✅     |
+| T5   | T4                     | T4→T5                  | ✅     |
+| T6   | T5                     | T5→T6                  | ✅     |
+| T7   | T6                     | T6→T7                  | ✅     |
+| T8   | T7                     | phase boundary T7→T8   | ✅     |
+| T9   | T8                     | T8→T9                  | ✅     |
+| T10  | T9                     | T9→T10                 | ✅     |
+| T11  | T10                    | T10→T11                | ✅     |
+| T12  | T11                    | T11→T12                | ✅     |
+| T13  | T12                    | T12→T13                | ✅     |
+| T14  | T13                    | T13→T14                | ✅     |
+| T15  | T14                    | T14→T15                | ✅     |
+| T16  | T15                    | phase boundary         | ✅     |
+| T17  | T16                    | T16→T17                | ✅     |
+| T18  | T17                    | T17→T18                | ✅     |
+| T19  | T18                    | T18→T19                | ✅     |
+| T20  | T19                    | T19→T20                | ✅     |
+| T21  | T20                    | T20→T21                | ✅     |
+| T22  | T21                    | T21→T22                | ✅     |
+| T23  | T22                    | phase boundary T22→T23 | ✅     |
+| T24  | T23                    | T23→T24                | ✅     |
+| T25  | T24                    | T24→T25                | ✅     |
 
 ## Test Co-location Validation
 
-| Tasks | Code Layer | Matrix Requires | Task Says | Status |
-| --- | --- | --- | --- | --- |
-| T1,T4,T23,T25 | config/infra/docs | none + build | none + build | ✅ |
-| T2,T7,T8,T9,T10,T16,T17 | schemas/domain/providers/client | unit | unit in same commit | ✅ |
-| T3,T5,T11–T15 | DB/routes/repository | integration | integration in same commit | ✅ |
-| T6,T18–T22 | React | component | component in same commit | ✅ |
-| T24 | full user flow | e2e | e2e | ✅ |
+| Tasks                   | Code Layer                      | Matrix Requires | Task Says                  | Status |
+| ----------------------- | ------------------------------- | --------------- | -------------------------- | ------ |
+| T1,T4,T23,T25           | config/infra/docs               | none + build    | none + build               | ✅     |
+| T2,T7,T8,T9,T10,T16,T17 | schemas/domain/providers/client | unit            | unit in same commit        | ✅     |
+| T3,T5,T11–T15           | DB/routes/repository            | integration     | integration in same commit | ✅     |
+| T6,T18–T22              | React                           | component       | component in same commit   | ✅     |
+| T24                     | full user flow                  | e2e             | e2e                        | ✅     |
 
 ## Delegation Packing
 

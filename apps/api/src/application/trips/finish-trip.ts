@@ -3,7 +3,10 @@ import type { TripDetail } from '@trip/shared';
 import { RadiusDurationStopDetector } from '../../domain/trips/stop-detector.js';
 import { calculateTripMetrics } from '../../domain/trips/trip-metrics.js';
 import { TripOperationError } from './start-trip.js';
-import { DeterministicTripSummaryGenerator, type TripSummaryGenerator } from './trip-summary-generator.js';
+import {
+  DeterministicTripSummaryGenerator,
+  type TripSummaryGenerator,
+} from './trip-summary-generator.js';
 import type { TripDetailRecord, TripRepository } from './trip-repository.js';
 
 const stopDetector = new RadiusDurationStopDetector({
@@ -45,16 +48,22 @@ export class FinishTripService {
 
       const points = await repository.getLocations(tripId);
       const last = points.at(-1);
-      if (!last) throw new TripOperationError(409, 'TRIP_STATE_CONFLICT', 'A viagem não possui localização.');
+      if (!last)
+        throw new TripOperationError(
+          409,
+          'TRIP_STATE_CONFLICT',
+          'A viagem não possui localização.',
+        );
       const stops = stopDetector.detect(points);
       const metricResult = calculateTripMetrics(points, {
         stoppedDurationMs: stops.reduce((total, stop) => total + stop.durationMs, 0),
         stopCount: stops.length,
       });
       const maximumAltitudeM = metricResult.acceptedPoints.reduce<number | null>(
-        (maximum, point) => point.altitudeM === null || point.altitudeM === undefined
-          ? maximum
-          : Math.max(maximum ?? point.altitudeM, point.altitudeM),
+        (maximum, point) =>
+          point.altitudeM === null || point.altitudeM === undefined
+            ? maximum
+            : Math.max(maximum ?? point.altitudeM, point.altitudeM),
         null,
       );
       const summary = this.summaryGenerator.generate({

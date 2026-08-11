@@ -32,11 +32,15 @@ describe('locationSampleSchema', () => {
     ['zero accuracy', { accuracyM: 0 }],
     ['accuracy above configured maximum', { accuracyM: GPS_MAX_ACCURACY_METERS + 0.1 }],
   ])('rejects %s', (_caseName, invalidField) => {
-    expect(locationSampleSchema.safeParse({ ...validLocation, ...invalidField }).success).toBe(false);
+    expect(locationSampleSchema.safeParse({ ...validLocation, ...invalidField }).success).toBe(
+      false,
+    );
   });
 
   it('rejects fields outside the transport contract', () => {
-    expect(locationSampleSchema.safeParse({ ...validLocation, synthetic: true }).success).toBe(false);
+    expect(locationSampleSchema.safeParse({ ...validLocation, synthetic: true }).success).toBe(
+      false,
+    );
   });
 });
 

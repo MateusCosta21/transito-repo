@@ -49,16 +49,16 @@ Controllers conhecem HTTP; services orquestram transações; domínio recebe est
 
 ### API surface
 
-| Method | Path | Result |
-| --- | --- | --- |
-| `GET` | `/health/live` | processo disponível |
-| `GET` | `/health/ready` | API e banco/PostGIS disponíveis |
-| `POST` | `/api/v1/trips` | inicia viagem com primeiro ponto |
-| `GET` | `/api/v1/trips` | histórico paginado |
-| `GET` | `/api/v1/trips/active` | viagem ativa ou `204` |
-| `GET` | `/api/v1/trips/:id` | detalhe com pontos, paradas e resumo |
-| `POST` | `/api/v1/trips/:id/locations` | ingere lote idempotente |
-| `POST` | `/api/v1/trips/:id/finish` | finaliza de forma idempotente |
+| Method | Path                          | Result                               |
+| ------ | ----------------------------- | ------------------------------------ |
+| `GET`  | `/health/live`                | processo disponível                  |
+| `GET`  | `/health/ready`               | API e banco/PostGIS disponíveis      |
+| `POST` | `/api/v1/trips`               | inicia viagem com primeiro ponto     |
+| `GET`  | `/api/v1/trips`               | histórico paginado                   |
+| `GET`  | `/api/v1/trips/active`        | viagem ativa ou `204`                |
+| `GET`  | `/api/v1/trips/:id`           | detalhe com pontos, paradas e resumo |
+| `POST` | `/api/v1/trips/:id/locations` | ingere lote idempotente              |
+| `POST` | `/api/v1/trips/:id/finish`    | finaliza de forma idempotente        |
 
 Respostas de erro usam `{ error: { code, message, requestId, details? } }`. O `requestId` aparece nos logs estruturados; coordenadas completas não aparecem nos logs de rotina.
 
@@ -102,60 +102,60 @@ PostGIS é justificado por volume de pontos, índices espaciais e cálculos geod
 
 ### `users`
 
-| Column | Type | Notes |
-| --- | --- | --- |
-| `id` | uuid PK | `gen_random_uuid()` |
+| Column         | Type         | Notes               |
+| -------------- | ------------ | ------------------- |
+| `id`           | uuid PK      | `gen_random_uuid()` |
 | `display_name` | varchar(100) | usuário demo no MVP |
-| `created_at` | timestamptz | auditável |
+| `created_at`   | timestamptz  | auditável           |
 
 ### `trips`
 
-| Column | Type | Notes |
-| --- | --- | --- |
-| `id` | uuid PK | — |
-| `user_id` | uuid FK | índice por histórico |
-| `status` | enum/text check | `ACTIVE`, `FINISHED` |
-| `origin_label`, `destination_label` | varchar(160), nullable | texto informado/fallback |
-| `destination` | geography(Point,4326), nullable | deep link do Waze |
-| `started_at`, `finished_at` | timestamptz | UTC |
-| `start_location`, `end_location` | geography(Point,4326) | end nullable durante viagem |
-| métricas | bigint/integer/numeric | metros, milissegundos, m/s |
-| `created_at`, `updated_at` | timestamptz | auditoria |
+| Column                              | Type                            | Notes                       |
+| ----------------------------------- | ------------------------------- | --------------------------- |
+| `id`                                | uuid PK                         | —                           |
+| `user_id`                           | uuid FK                         | índice por histórico        |
+| `status`                            | enum/text check                 | `ACTIVE`, `FINISHED`        |
+| `origin_label`, `destination_label` | varchar(160), nullable          | texto informado/fallback    |
+| `destination`                       | geography(Point,4326), nullable | deep link do Waze           |
+| `started_at`, `finished_at`         | timestamptz                     | UTC                         |
+| `start_location`, `end_location`    | geography(Point,4326)           | end nullable durante viagem |
+| métricas                            | bigint/integer/numeric          | metros, milissegundos, m/s  |
+| `created_at`, `updated_at`          | timestamptz                     | auditoria                   |
 
 Um índice parcial único em `(user_id) WHERE status = 'ACTIVE'` garante uma viagem ativa por usuário. Histórico usa `(user_id, started_at DESC)`.
 
 ### `trip_locations`
 
-| Column | Type | Notes |
-| --- | --- | --- |
-| `id` | bigint identity PK | inserção eficiente |
-| `trip_id` | uuid FK | delete cascade futuro controlado |
-| `client_point_id` | uuid | idempotência |
-| `recorded_at` | timestamptz | ordem temporal |
-| `position` | geography(Point,4326) | ponto real |
-| `speed_mps`, `accuracy_m`, `altitude_m` | real nullable | unidades explícitas |
+| Column                                  | Type                  | Notes                            |
+| --------------------------------------- | --------------------- | -------------------------------- |
+| `id`                                    | bigint identity PK    | inserção eficiente               |
+| `trip_id`                               | uuid FK               | delete cascade futuro controlado |
+| `client_point_id`                       | uuid                  | idempotência                     |
+| `recorded_at`                           | timestamptz           | ordem temporal                   |
+| `position`                              | geography(Point,4326) | ponto real                       |
+| `speed_mps`, `accuracy_m`, `altitude_m` | real nullable         | unidades explícitas              |
 
 Índices únicos `(trip_id, client_point_id)` e `(trip_id, recorded_at, id)`, além de GiST em `position`. Nenhum trajeto é salvo como JSON; uma linha/LineString pode ser materializada no futuro sem substituir pontos brutos.
 
 ### `trip_stops`
 
-| Column | Type | Notes |
-| --- | --- | --- |
-| `id` | uuid PK | — |
-| `trip_id` | uuid FK | unique com sequência |
-| `sequence` | integer | timeline |
-| `started_at`, `ended_at` | timestamptz | limites inclusivos |
-| `duration_ms` | bigint | derivado |
-| `position` | geography(Point,4326) | centro do cluster |
+| Column                   | Type                  | Notes                |
+| ------------------------ | --------------------- | -------------------- |
+| `id`                     | uuid PK               | —                    |
+| `trip_id`                | uuid FK               | unique com sequência |
+| `sequence`               | integer               | timeline             |
+| `started_at`, `ended_at` | timestamptz           | limites inclusivos   |
+| `duration_ms`            | bigint                | derivado             |
+| `position`               | geography(Point,4326) | centro do cluster    |
 
 ### `trip_summaries`
 
-| Column | Type | Notes |
-| --- | --- | --- |
-| `trip_id` | uuid PK/FK | exatamente um por viagem finalizada |
-| `generator` | varchar(40) | `deterministic-v1` |
-| `content` | text | somente fatos calculados |
-| `created_at` | timestamptz | — |
+| Column       | Type        | Notes                               |
+| ------------ | ----------- | ----------------------------------- |
+| `trip_id`    | uuid PK/FK  | exatamente um por viagem finalizada |
+| `generator`  | varchar(40) | `deterministic-v1`                  |
+| `content`    | text        | somente fatos calculados            |
+| `created_at` | timestamptz | —                                   |
 
 Todas as métricas usam unidades canônicas no banco/API; formatação localizada ocorre no frontend.
 
@@ -192,12 +192,18 @@ sequenceDiagram
 
 ```ts
 interface LocationProvider {
-  requestPermission(): Promise<LocationPermission>
-  getCurrentPosition(options: TrackingOptions): Promise<LocationSample>
-  watch(options: TrackingOptions, onSample: (sample: LocationSample) => void, onError: (error: LocationError) => void): Promise<LocationWatch>
+  requestPermission(): Promise<LocationPermission>;
+  getCurrentPosition(options: TrackingOptions): Promise<LocationSample>;
+  watch(
+    options: TrackingOptions,
+    onSample: (sample: LocationSample) => void,
+    onError: (error: LocationError) => void,
+  ): Promise<LocationWatch>;
 }
 
-interface LocationWatch { stop(): Promise<void> }
+interface LocationWatch {
+  stop(): Promise<void>;
+}
 ```
 
 Seleção ocorre por `Capacitor.isNativePlatform()`. A implementação web usa `navigator.geolocation.watchPosition` e para ao desmontar/finalizar. A implementação Capacitor usa o plugin oficial de geolocalização no foreground. Background futuro não reutiliza falsamente esse watch: implementará `BackgroundLocationProvider` com armazenamento nativo, foreground service e sincronização após retomada.
@@ -266,14 +272,14 @@ flowchart TD
 
 ## 8. Error Handling, Security and Observability
 
-| Scenario | Handling | User impact |
-| --- | --- | --- |
-| GPS negado/indisponível | erro tipado do provider | instrução para liberar localização; viagem não inicia |
-| ponto inválido | `400 LOCATION_INVALID` | ponto permanece com status rejeitado, sem corromper métrica |
-| conflito de ordem/viagem | `409 TRIP_STATE_CONFLICT` | cliente atualiza estado e interrompe watch se finalizada |
-| lote grande | `413 LOCATION_BATCH_TOO_LARGE` | cliente divide/reduz lote |
-| banco indisponível | `503 DEPENDENCY_UNAVAILABLE` | fila local preservada e retry posterior |
-| Waze/tiles indisponíveis | falha isolada | tracking e detalhes continuam disponíveis |
+| Scenario                 | Handling                       | User impact                                                 |
+| ------------------------ | ------------------------------ | ----------------------------------------------------------- |
+| GPS negado/indisponível  | erro tipado do provider        | instrução para liberar localização; viagem não inicia       |
+| ponto inválido           | `400 LOCATION_INVALID`         | ponto permanece com status rejeitado, sem corromper métrica |
+| conflito de ordem/viagem | `409 TRIP_STATE_CONFLICT`      | cliente atualiza estado e interrompe watch se finalizada    |
+| lote grande              | `413 LOCATION_BATCH_TOO_LARGE` | cliente divide/reduz lote                                   |
+| banco indisponível       | `503 DEPENDENCY_UNAVAILABLE`   | fila local preservada e retry posterior                     |
+| Waze/tiles indisponíveis | falha isolada                  | tracking e detalhes continuam disponíveis                   |
 
 - Zod valida toda entrada e variáveis de ambiente.
 - CORS usa origem configurada, `helmet` envia headers defensivos e rate limit cobre rotas de escrita.
@@ -287,27 +293,27 @@ Não há código existente para reutilizar; o workspace começou vazio. Reutiliz
 
 ## Components
 
-| Component | Location | Purpose / interface |
-| --- | --- | --- |
-| `TripMetricsCalculator` | `apps/api/src/domain/trips` | calcula métricas de pontos válidos |
-| `RadiusDurationStopDetector` | `apps/api/src/domain/trips` | implementa `StopDetector.detect(points, config)` |
-| `TripSummaryGenerator` | `apps/api/src/application/trips` | gera texto somente dos fatos disponíveis |
-| `TripRepository` | `apps/api/src/application/trips` | contrato transacional de viagens/pontos/paradas |
-| `PostgresTripRepository` | `apps/api/src/infrastructure/repositories` | SQL/PostGIS parametrizado |
-| `LocationProvider` | `apps/web/src/infrastructure/location` | captura desacoplada da plataforma |
-| `LocalPointQueue` | `apps/web/src/features/trips` | retry idempotente e ordenado |
-| `TripMap` | `apps/web/src/components` | polyline + markers a partir de pontos reais |
+| Component                    | Location                                   | Purpose / interface                              |
+| ---------------------------- | ------------------------------------------ | ------------------------------------------------ |
+| `TripMetricsCalculator`      | `apps/api/src/domain/trips`                | calcula métricas de pontos válidos               |
+| `RadiusDurationStopDetector` | `apps/api/src/domain/trips`                | implementa `StopDetector.detect(points, config)` |
+| `TripSummaryGenerator`       | `apps/api/src/application/trips`           | gera texto somente dos fatos disponíveis         |
+| `TripRepository`             | `apps/api/src/application/trips`           | contrato transacional de viagens/pontos/paradas  |
+| `PostgresTripRepository`     | `apps/api/src/infrastructure/repositories` | SQL/PostGIS parametrizado                        |
+| `LocationProvider`           | `apps/web/src/infrastructure/location`     | captura desacoplada da plataforma                |
+| `LocalPointQueue`            | `apps/web/src/features/trips`              | retry idempotente e ordenado                     |
+| `TripMap`                    | `apps/web/src/components`                  | polyline + markers a partir de pontos reais      |
 
 ## Risks & Concerns
 
-| Concern | Location | Impact | Mitigation |
-| --- | --- | --- | --- |
-| Workspace vazio | raiz | nenhuma convenção/teste prévio para reutilizar | padrões fortes, monorepo mínimo e matriz de testes derivada da spec |
-| Background Android não é garantido pelo watch padrão | camada location | perda de pontos com tela bloqueada | contrato separado, documentação e fase nativa com foreground service/teste real |
-| GPS ruidoso pode inflar distância | domínio | métricas incorretas | accuracy/outlier filters configuráveis e fixtures adversariais |
-| Muitos pontos | `trip_locations` | histórico pesado e consultas lentas | linhas normalizadas, índices, paginação e detalhe controlado; simplificação futura separada |
-| Ausência de auth no MVP | API | sem isolamento real de usuários | bind interno ao usuário demo, aviso explícito e sem exposição pública recomendada |
-| Tiles externos | mapa | indisponibilidade visual/termos | atribuição OSM e fallback textual; nunca bloqueia tracking |
+| Concern                                              | Location         | Impact                                         | Mitigation                                                                                  |
+| ---------------------------------------------------- | ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Workspace vazio                                      | raiz             | nenhuma convenção/teste prévio para reutilizar | padrões fortes, monorepo mínimo e matriz de testes derivada da spec                         |
+| Background Android não é garantido pelo watch padrão | camada location  | perda de pontos com tela bloqueada             | contrato separado, documentação e fase nativa com foreground service/teste real             |
+| GPS ruidoso pode inflar distância                    | domínio          | métricas incorretas                            | accuracy/outlier filters configuráveis e fixtures adversariais                              |
+| Muitos pontos                                        | `trip_locations` | histórico pesado e consultas lentas            | linhas normalizadas, índices, paginação e detalhe controlado; simplificação futura separada |
+| Ausência de auth no MVP                              | API              | sem isolamento real de usuários                | bind interno ao usuário demo, aviso explícito e sem exposição pública recomendada           |
+| Tiles externos                                       | mapa             | indisponibilidade visual/termos                | atribuição OSM e fallback textual; nunca bloqueia tracking                                  |
 
 ## Research Notes
 
@@ -318,14 +324,13 @@ Não há código existente para reutilizar; o workspace começou vazio. Reutiliz
 
 ## Tech Decisions
 
-| Decision | Choice | Rationale |
-| --- | --- | --- |
-| Runtime/backend | Node.js + Fastify | pequeno, rápido e sem estrutura excessiva |
-| Persistence | `pg` + SQL migrations | transparência para PostGIS e transações |
-| Spatial storage | `geography(Point,4326)` | distâncias globais em metros e índice espacial |
-| Validation | Zod shared schemas | runtime validation + tipos derivados |
-| Domain tests | Vitest | TypeScript rápido e compartilhável no monorepo |
-| API integration | Vitest + PostGIS de teste via Compose | valida SQL real sem mocks do banco |
-| Browser E2E | Playwright | fluxo mobile e geolocation mocking reproduzível |
-| UI | React Router + TanStack Query + Leaflet | fronteiras claras para navegação, servidor e mapa |
-
+| Decision        | Choice                                  | Rationale                                         |
+| --------------- | --------------------------------------- | ------------------------------------------------- |
+| Runtime/backend | Node.js + Fastify                       | pequeno, rápido e sem estrutura excessiva         |
+| Persistence     | `pg` + SQL migrations                   | transparência para PostGIS e transações           |
+| Spatial storage | `geography(Point,4326)`                 | distâncias globais em metros e índice espacial    |
+| Validation      | Zod shared schemas                      | runtime validation + tipos derivados              |
+| Domain tests    | Vitest                                  | TypeScript rápido e compartilhável no monorepo    |
+| API integration | Vitest + PostGIS de teste via Compose   | valida SQL real sem mocks do banco                |
+| Browser E2E     | Playwright                              | fluxo mobile e geolocation mocking reproduzível   |
+| UI              | React Router + TanStack Query + Leaflet | fronteiras claras para navegação, servidor e mapa |

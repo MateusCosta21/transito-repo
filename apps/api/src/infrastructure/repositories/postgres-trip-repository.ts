@@ -150,9 +150,16 @@ export class PostgresTripRepository implements TripRepository {
          ST_X(destination::geometry) AS destination_longitude,
          started_at, finished_at, distance_meters, total_duration_ms, moving_duration_ms,
          stopped_duration_ms, average_speed_mps, maximum_speed_mps, stop_count`,
-      [input.userId, input.originLabel ?? null, input.destination?.label ?? null,
-        input.destination?.latitude ?? null, input.destination?.longitude ?? null, input.startedAt,
-        input.firstLocation.longitude, input.firstLocation.latitude],
+      [
+        input.userId,
+        input.originLabel ?? null,
+        input.destination?.label ?? null,
+        input.destination?.latitude ?? null,
+        input.destination?.longitude ?? null,
+        input.startedAt,
+        input.firstLocation.longitude,
+        input.firstLocation.latitude,
+      ],
     );
     const trip = result.rows[0];
     if (!trip) throw new Error('Trip insert did not return a row');
@@ -162,35 +169,53 @@ export class PostgresTripRepository implements TripRepository {
 
   async findActiveByUserId(userId: string): Promise<TripRecord | null> {
     const result = await this.executor.query<TripRow>(
-      `SELECT ${TRIP_COLUMNS} FROM trips t WHERE t.user_id = $1 AND t.status = 'ACTIVE'`, [userId],
+      `SELECT ${TRIP_COLUMNS} FROM trips t WHERE t.user_id = $1 AND t.status = 'ACTIVE'`,
+      [userId],
     );
     return result.rows[0] ? mapTrip(result.rows[0]) : null;
   }
 
   async findById(tripId: string): Promise<TripRecord | null> {
     const result = await this.executor.query<TripRow>(
-      `SELECT ${TRIP_COLUMNS} FROM trips t WHERE t.id = $1`, [tripId],
+      `SELECT ${TRIP_COLUMNS} FROM trips t WHERE t.id = $1`,
+      [tripId],
     );
     return result.rows[0] ? mapTrip(result.rows[0]) : null;
   }
 
   async lockById(tripId: string): Promise<TripRecord | null> {
     const result = await this.executor.query<TripRow>(
-      `SELECT ${TRIP_COLUMNS} FROM trips t WHERE t.id = $1 FOR UPDATE`, [tripId],
+      `SELECT ${TRIP_COLUMNS} FROM trips t WHERE t.id = $1 FOR UPDATE`,
+      [tripId],
     );
     return result.rows[0] ? mapTrip(result.rows[0]) : null;
   }
 
-  async insertLocations(tripId: string, locations: readonly LocationSample[]): Promise<InsertLocationsResult> {
-    const result: InsertLocationsResult = { insertedClientPointIds: [], duplicateClientPointIds: [], divergentClientPointIds: [] };
+  async insertLocations(
+    tripId: string,
+    locations: readonly LocationSample[],
+  ): Promise<InsertLocationsResult> {
+    const result: InsertLocationsResult = {
+      insertedClientPointIds: [],
+      duplicateClientPointIds: [],
+      divergentClientPointIds: [],
+    };
     for (const point of locations) {
       const inserted = await this.executor.query(
         `INSERT INTO trip_locations
          (trip_id, client_point_id, recorded_at, position, speed_mps, accuracy_m, altitude_m)
          VALUES ($1, $2, $3, ST_SetSRID(ST_MakePoint($4, $5), 4326)::geography, $6, $7, $8)
          ON CONFLICT (trip_id, client_point_id) DO NOTHING RETURNING id`,
-        [tripId, point.clientPointId, point.recordedAt, point.longitude, point.latitude,
-          point.speedMps ?? null, point.accuracyM, point.altitudeM ?? null],
+        [
+          tripId,
+          point.clientPointId,
+          point.recordedAt,
+          point.longitude,
+          point.latitude,
+          point.speedMps ?? null,
+          point.accuracyM,
+          point.altitudeM ?? null,
+        ],
       );
       if (inserted.rowCount === 1) {
         result.insertedClientPointIds.push(point.clientPointId);
@@ -199,18 +224,23 @@ export class PostgresTripRepository implements TripRepository {
       const existing = (await this.getLocationsByClientIds(tripId, [point.clientPointId]))[0];
       (existing && samePoint(existing, point)
         ? result.duplicateClientPointIds
-        : result.divergentClientPointIds).push(point.clientPointId);
+        : result.divergentClientPointIds
+      ).push(point.clientPointId);
     }
     return result;
   }
 
-  private async getLocationsByClientIds(tripId: string, ids: readonly string[]): Promise<PersistedLocation[]> {
+  private async getLocationsByClientIds(
+    tripId: string,
+    ids: readonly string[],
+  ): Promise<PersistedLocation[]> {
     if (ids.length === 0) return [];
     const result = await this.executor.query<LocationRow>(
       `SELECT id::text, client_point_id, recorded_at,
          ST_Y(position::geometry) AS latitude, ST_X(position::geometry) AS longitude,
          speed_mps, accuracy_m, altitude_m
-       FROM trip_locations WHERE trip_id = $1 AND client_point_id = ANY($2::uuid[])`, [tripId, ids],
+       FROM trip_locations WHERE trip_id = $1 AND client_point_id = ANY($2::uuid[])`,
+      [tripId, ids],
     );
     return result.rows.map(mapLocation);
   }
@@ -220,7 +250,8 @@ export class PostgresTripRepository implements TripRepository {
       `SELECT id::text, client_point_id, recorded_at,
          ST_Y(position::geometry) AS latitude, ST_X(position::geometry) AS longitude,
          speed_mps, accuracy_m, altitude_m
-       FROM trip_locations WHERE trip_id = $1 ORDER BY recorded_at, id`, [tripId],
+       FROM trip_locations WHERE trip_id = $1 ORDER BY recorded_at, id`,
+      [tripId],
     );
     return result.rows.map(mapLocation);
   }
@@ -235,7 +266,15 @@ export class PostgresTripRepository implements TripRepository {
       await this.executor.query(
         `INSERT INTO trip_stops (trip_id, sequence, started_at, ended_at, duration_ms, position)
          VALUES ($1, $2, $3, $4, $5, ST_SetSRID(ST_MakePoint($6, $7), 4326)::geography)`,
-        [tripId, stop.sequence, stop.startedAt, stop.endedAt, stop.durationMs, stop.longitude, stop.latitude],
+        [
+          tripId,
+          stop.sequence,
+          stop.startedAt,
+          stop.endedAt,
+          stop.durationMs,
+          stop.longitude,
+          stop.latitude,
+        ],
       );
     }
     await this.executor.query(
@@ -250,15 +289,31 @@ export class PostgresTripRepository implements TripRepository {
          distance_meters = $5, total_duration_ms = $6, moving_duration_ms = $7,
          stopped_duration_ms = $8, average_speed_mps = $9, maximum_speed_mps = $10,
          stop_count = $11, updated_at = now() WHERE id = $1`,
-      [tripId, input.finishedAt, input.endLocation.longitude, input.endLocation.latitude,
-        value.distanceMeters, value.totalDurationMs, value.movingDurationMs, value.stoppedDurationMs,
-        value.averageSpeedMps, value.maximumSpeedMps, value.stopCount],
+      [
+        tripId,
+        input.finishedAt,
+        input.endLocation.longitude,
+        input.endLocation.latitude,
+        value.distanceMeters,
+        value.totalDurationMs,
+        value.movingDurationMs,
+        value.stoppedDurationMs,
+        value.averageSpeedMps,
+        value.maximumSpeedMps,
+        value.stopCount,
+      ],
     );
   }
 
-  async listFinished(userId: string, options: { limit: number; cursor?: string | undefined }): Promise<HistoryPage> {
+  async listFinished(
+    userId: string,
+    options: { limit: number; cursor?: string | undefined },
+  ): Promise<HistoryPage> {
     let cursor: { startedAt: string; id: string } | undefined;
-    if (options.cursor) cursor = JSON.parse(Buffer.from(options.cursor, 'base64url').toString('utf8')) as typeof cursor;
+    if (options.cursor)
+      cursor = JSON.parse(
+        Buffer.from(options.cursor, 'base64url').toString('utf8'),
+      ) as typeof cursor;
     const result = await this.executor.query<TripRow>(
       `SELECT ${TRIP_COLUMNS} FROM trips t
        WHERE t.user_id = $1 AND t.status = 'FINISHED'
@@ -271,9 +326,12 @@ export class PostgresTripRepository implements TripRepository {
     const last = rows.at(-1);
     return {
       items: rows.map(mapTrip),
-      nextCursor: hasNext && last
-        ? Buffer.from(JSON.stringify({ startedAt: iso(last.started_at), id: last.trip_id })).toString('base64url')
-        : null,
+      nextCursor:
+        hasNext && last
+          ? Buffer.from(
+              JSON.stringify({ startedAt: iso(last.started_at), id: last.trip_id }),
+            ).toString('base64url')
+          : null,
     };
   }
 
@@ -282,21 +340,37 @@ export class PostgresTripRepository implements TripRepository {
     if (!trip) return null;
     const [points, stopsResult, summaryResult] = await Promise.all([
       this.getLocations(tripId),
-      this.executor.query<{ id: string; sequence: number; started_at: Date; ended_at: Date; duration_ms: string; latitude: number; longitude: number }>(
+      this.executor.query<{
+        id: string;
+        sequence: number;
+        started_at: Date;
+        ended_at: Date;
+        duration_ms: string;
+        latitude: number;
+        longitude: number;
+      }>(
         `SELECT id, sequence, started_at, ended_at, duration_ms,
            ST_Y(position::geometry) AS latitude, ST_X(position::geometry) AS longitude
-         FROM trip_stops WHERE trip_id = $1 ORDER BY sequence`, [tripId],
+         FROM trip_stops WHERE trip_id = $1 ORDER BY sequence`,
+        [tripId],
       ),
       this.executor.query<{ generator: 'deterministic-v1'; content: string }>(
-        'SELECT generator, content FROM trip_summaries WHERE trip_id = $1', [tripId],
+        'SELECT generator, content FROM trip_summaries WHERE trip_id = $1',
+        [tripId],
       ),
     ]);
     return {
       ...trip,
       points,
-      stops: stopsResult.rows.map((row) => ({ id: row.id, sequence: row.sequence,
-        startedAt: iso(row.started_at), endedAt: iso(row.ended_at), durationMs: Number(row.duration_ms),
-        latitude: Number(row.latitude), longitude: Number(row.longitude) })),
+      stops: stopsResult.rows.map((row) => ({
+        id: row.id,
+        sequence: row.sequence,
+        startedAt: iso(row.started_at),
+        endedAt: iso(row.ended_at),
+        durationMs: Number(row.duration_ms),
+        latitude: Number(row.latitude),
+        longitude: Number(row.longitude),
+      })),
       summary: summaryResult.rows[0] ?? null,
     };
   }
