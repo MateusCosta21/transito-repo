@@ -4,7 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 
 import { PageIntro } from '../components/PageIntro.js';
 import { useActiveTrip, useStartTrip } from '../features/trips/queries.js';
-import { tripApi, type TripApi } from '../infrastructure/api/trip-api-client.js';
+import { ApiError, tripApi, type TripApi } from '../infrastructure/api/trip-api-client.js';
 import { createLocationProvider } from '../infrastructure/location/index.js';
 import {
   LocationError,
@@ -18,6 +18,9 @@ const trackingOptions = {
   maximumAccuracyM: 50,
   timeoutMs: 15_000,
 };
+
+const inaccurateLocationMessage =
+  'O sinal GPS está impreciso. Vá para uma área aberta ou tente pelo celular e aguarde alguns segundos.';
 
 export function StartTripPage({
   api = tripApi,
@@ -50,6 +53,14 @@ export function StartTripPage({
         return;
       }
       const firstLocation = await locationProvider.getCurrentPosition(trackingOptions);
+      if (
+        !Number.isFinite(firstLocation.accuracyM) ||
+        firstLocation.accuracyM <= 0 ||
+        firstLocation.accuracyM > trackingOptions.maximumAccuracyM
+      ) {
+        setError(inaccurateLocationMessage);
+        return;
+      }
       const destination = { label };
       const trip = await mutation.mutateAsync({ destination, firstLocation });
       storeActiveDestination(trip.tripId, destination);
@@ -58,7 +69,11 @@ export function StartTripPage({
       setError(
         caught instanceof LocationError && caught.code === 'PERMISSION_DENIED'
           ? 'Libere o acesso à localização nas configurações do dispositivo e tente novamente.'
-          : 'Não conseguimos criar a viagem. Confira sua conexão e tente novamente.',
+          : caught instanceof LocationError
+            ? caught.message
+            : caught instanceof ApiError && caught.code === 'LOCATION_INVALID'
+              ? inaccurateLocationMessage
+              : 'Não conseguimos criar a viagem. Confira sua conexão e tente novamente.',
       );
     } finally {
       setLocating(false);

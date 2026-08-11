@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { TripApi } from '../infrastructure/api/trip-api-client.js';
+import { ApiError, type TripApi } from '../infrastructure/api/trip-api-client.js';
 import type { LocationProvider } from '../infrastructure/location/location-provider.js';
 import { LocationError } from '../infrastructure/location/location-provider.js';
 import { StartTripPage } from './StartTripPage.js';
@@ -119,6 +119,18 @@ describe('StartTripPage', () => {
     expect(startTrip).not.toHaveBeenCalled();
   });
 
+  it('shows the GPS recovery message when location acquisition times out', async () => {
+    const timeout = new LocationError(
+      'TIMEOUT',
+      'O GPS demorou para responder. Vá para uma área aberta e tente novamente.',
+    );
+    setup({}, { getCurrentPosition: vi.fn().mockRejectedValue(timeout) });
+    fillDestination();
+    fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O GPS demorou para responder');
+  });
+
   it('shows an actionable network failure', async () => {
     setup({ startTrip: vi.fn().mockRejectedValue(new TypeError('offline')) });
     fillDestination();
@@ -126,6 +138,38 @@ describe('StartTripPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não conseguimos criar a viagem. Confira sua conexão e tente novamente.',
     );
+  });
+
+  it.each([
+    ['above the accepted limit', 500],
+    ['zero', 0],
+    ['not finite', Number.NaN],
+  ])('does not call the API when initial GPS accuracy is %s', async (_case, accuracyM) => {
+    const { startTrip } = setup(
+      {},
+      {
+        getCurrentPosition: vi.fn().mockResolvedValue({ ...point, accuracyM }),
+      },
+    );
+    fillDestination();
+    fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O sinal GPS está impreciso');
+    expect(startTrip).not.toHaveBeenCalled();
+  });
+
+  it('explains an API location rejection instead of reporting a connection failure', async () => {
+    setup({
+      startTrip: vi
+        .fn()
+        .mockRejectedValue(
+          new ApiError(400, 'LOCATION_INVALID', 'A localização inicial é inválida.'),
+        ),
+    });
+    fillDestination();
+    fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O sinal GPS está impreciso');
   });
 
   it('redirects an existing active trip without requesting GPS', async () => {
