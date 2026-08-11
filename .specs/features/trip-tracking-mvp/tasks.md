@@ -387,7 +387,7 @@ T22 → T23 → T24 → T25
 **Reuses**: semantic tokens and destination data
 **Requirement**: TRIP-11, TRIP-15
 **Tools**: local filesystem; skills `tlc-spec-driven`, `frontend-design`
-**Done when**: theme persists and respects system; settings expose configured tracking values/limitations; Waze URL contains encoded `ll`, `navigate=yes`, `utm_source`; opening it never changes trip state.
+**Done when**: theme persists and respects system; settings expose configured tracking values/limitations; Waze URL contains encoded `q` for a textual destination or `ll` only for coordinate-only compatibility, plus `navigate=yes` and `utm_source`; opening it never changes trip state.
 **Tests**: unit/component for all theme modes, persistence and exact Waze URL/preserved trip state
 **Gate**: Build
 **Commit**: `feat(web): add settings theme and Waze navigation`

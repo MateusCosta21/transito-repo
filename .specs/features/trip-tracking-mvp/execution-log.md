@@ -6,6 +6,7 @@
 - Decision: one required “Para onde você vai?” field stores a trimmed place/address label; official Waze `q` resolves it, while `ll` remains a coordinate-only compatibility fallback.
 - Contract/persistence: destination label or a complete coordinate pair is valid; PostgreSQL retains label-only destinations with a null geography and maps them back through history/detail.
 - Evidence: web 58/58; API 28/28 unit plus 37/37 PostGIS integration; strict checks/build/Prettier pass; rebuilt Compose Playwright 5/5 asserts the exact address payload and Waze URL with no destination coordinate controls.
+- Independent verification: PASS, with 7/7 exact outcomes, 128/128 automated checks and 3/3 targeted mutations killed; format, check, build and audit also passed with zero vulnerabilities.
 
 ## Verification correction — TRIP-04, TRIP-14 and formatting
 
