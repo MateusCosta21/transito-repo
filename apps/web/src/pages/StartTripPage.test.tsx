@@ -8,6 +8,7 @@ import type { LocationProvider } from '../infrastructure/location/location-provi
 import { LocationError } from '../infrastructure/location/location-provider.js';
 import { StartTripPage } from './StartTripPage.js';
 import type { DestinationResolver } from '../infrastructure/location/destination-resolver.js';
+import { readActiveDestination } from '../features/trips/waze.js';
 
 const point = {
   clientPointId: '00000000-0000-4000-8000-000000000001',
@@ -162,12 +163,13 @@ describe('StartTripPage', () => {
   });
 
   it('persists the native trip and destination before handing off to Waze', async () => {
+    const destination = {
+      label: 'Praia do Futuro, Fortaleza - CE',
+      latitude: -3.72,
+      longitude: -38.46,
+    };
     const resolver = {
-      resolve: vi.fn().mockResolvedValue({
-        label: 'Praia do Futuro, Fortaleza - CE',
-        latitude: -3.72,
-        longitude: -38.46,
-      }),
+      resolve: vi.fn().mockResolvedValue(destination),
     };
     const { startTrip } = setup(
       {},
@@ -186,6 +188,30 @@ describe('StartTripPage', () => {
       firstLocation: point,
     });
     expect(resolver.resolve).toHaveBeenCalledWith('Praia do Futuro, Fortaleza - CE');
+    expect(readActiveDestination(snapshot.tripId)).toEqual(destination);
+    localStorage.clear();
+  });
+
+  it('blocks the native handoff when notification permission is denied', async () => {
+    const resolver = {
+      resolve: vi.fn().mockResolvedValue({ label: 'Praia do Futuro, Fortaleza - CE' }),
+    };
+    const { startTrip } = setup(
+      {},
+      {
+        platform: 'capacitor',
+        supportsBackground: true,
+        requestPermission: vi.fn().mockResolvedValue('denied'),
+      },
+      { resolver },
+    );
+    fillDestination();
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Waze' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Libere localização precisa e notificações para registrar a viagem com o Waze aberto.',
+    );
+    expect(startTrip).not.toHaveBeenCalled();
   });
 
   it.each([
