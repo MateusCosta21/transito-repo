@@ -394,6 +394,8 @@ T22 → T23 → T24 → T25
 
 ### T23: Configure Capacitor and Android scaffold
 
+**Status**: Complete (`build(android): add Capacitor application scaffold`)
+
 **What**: Add Capacitor config/scripts, Android platform scaffold and documented network/permission boundaries without background simulation.
 **Where**: `apps/web/capacitor.config.ts`, `apps/web/android/`, package scripts
 **Depends on**: T22

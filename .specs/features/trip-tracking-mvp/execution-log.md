@@ -1,5 +1,13 @@
 # Execution Log
 
+## T23 — Configure Capacitor and Android scaffold
+
+- Assumptions: application ID is `br.com.diariodeestrada.app`; `dist` is the Vite output; Android requests only coarse/fine foreground location; API endpoints are injected at web build time and production HTTPS is required.
+- Files: Capacitor config/scripts/dependencies, generated Android platform, native boundary notes, lock/root tar security override, task/spec metadata and this log.
+- Success: webDir is `dist`, build+sync succeeds, manifest contains foreground location only, no background service/permission exists, and future native work is explicit.
+- Gate: Build plus Capacitor sync, strict checks and zero-vulnerability audit.
+- Evidence: Capacitor resolved consistently at core/android `7.4.3`, CLI `7.6.8` and geolocation `7.1.5`; Vite production build and `cap sync android` passed; 55/55 web tests and strict web check passed; manifest inspection found coarse/fine foreground permissions and no background permission; `npm audit` reported zero vulnerabilities. Native Gradle assembly was attempted but the host has no JDK (`JAVA_HOME`/`java` absent), so the specified web build gate is the recorded build evidence.
+
 ## T22 — Add settings, theme and Waze integration
 
 - Assumptions: theme preference key is `trip-theme`; `system` follows `prefers-color-scheme`; Waze opens through a pure URL/action with no trip API dependency; active destination is retained locally after successful start solely for navigation.
