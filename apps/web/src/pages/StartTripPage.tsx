@@ -19,8 +19,8 @@ const trackingOptions = {
   timeoutMs: 15_000,
 };
 
-const inaccurateLocationMessage =
-  'O sinal GPS está impreciso. Vá para uma área aberta ou tente pelo celular e aguarde alguns segundos.';
+const invalidLocationMessage =
+  'O GPS retornou uma leitura inválida. Desative e ative a localização do aparelho e tente novamente.';
 
 export function StartTripPage({
   api = tripApi,
@@ -53,12 +53,8 @@ export function StartTripPage({
         return;
       }
       const firstLocation = await locationProvider.getCurrentPosition(trackingOptions);
-      if (
-        !Number.isFinite(firstLocation.accuracyM) ||
-        firstLocation.accuracyM <= 0 ||
-        firstLocation.accuracyM > trackingOptions.maximumAccuracyM
-      ) {
-        setError(inaccurateLocationMessage);
+      if (!Number.isFinite(firstLocation.accuracyM) || firstLocation.accuracyM <= 0) {
+        setError(invalidLocationMessage);
         return;
       }
       const destination = { label };
@@ -72,7 +68,7 @@ export function StartTripPage({
           : caught instanceof LocationError
             ? caught.message
             : caught instanceof ApiError && caught.code === 'LOCATION_INVALID'
-              ? inaccurateLocationMessage
+              ? 'Não foi possível validar sua localização. Ative a localização precisa e tente novamente.'
               : 'Não conseguimos criar a viagem. Confira sua conexão e tente novamente.',
       );
     } finally {

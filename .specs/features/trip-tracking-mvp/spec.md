@@ -55,7 +55,7 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 
 **Acceptance Criteria**:
 
-1. WHEN o usuário inicia sem viagem ativa e concede localização THEN o sistema SHALL criar uma viagem `ACTIVE` com início e primeiro ponto contendo latitude, longitude, timestamp, accuracy e campos opcionais disponíveis.
+1. WHEN o usuário inicia sem viagem ativa e concede localização THEN o sistema SHALL criar uma viagem `ACTIVE`; se a leitura inicial tiver accuracy de até `GPS_MAX_ACCURACY`, ela SHALL ser o primeiro ponto aceito, mas uma leitura válida menos precisa SHALL apenas ancorar início/horário e o sistema SHALL aguardar o primeiro ponto preciso sem bloquear a viagem.
 2. WHEN a permissão é negada ou a posição inicial falha THEN o sistema SHALL manter nenhuma viagem ativa e mostrar um erro acionável.
 3. WHEN chegam pontos válidos durante uma viagem ativa THEN o sistema SHALL persistir registros individuais, ordenáveis por timestamp e idempotentes por `clientPointId`.
 4. WHEN um ponto viola limites de coordenadas, accuracy ou ordenação THEN a API SHALL rejeitá-lo com erro de validação sem alterar métricas persistidas.
@@ -160,26 +160,27 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 - WHEN PostGIS está indisponível THEN a API SHALL falhar healthcheck e não afirmar que persistiu dados.
 - WHEN tiles do mapa falham THEN detalhes e métricas SHALL continuar utilizáveis com mensagem de indisponibilidade do mapa.
 - WHEN não há velocidade ou altitude THEN o sistema SHALL armazenar `null` e o resumo SHALL não inventar valores.
+- WHEN a primeira leitura possui coordenadas/timestamp válidos mas accuracy acima do limite de métricas THEN a viagem SHALL iniciar com zero pontos aceitos; leituras imprecisas do watch SHALL ser descartadas localmente até chegar um ponto preciso.
 
 ## Implicit-Requirement Dimensions
 
-| Dimension                                | Resolution                                                                                             |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Input validation & bounds                | Coordenadas, timestamps, accuracy, tamanho de lote e IDs validados por schema no backend               |
-| Failure / partial-failure states         | Captura inicial é atômica; fila local trata falha posterior; finalização transacional                  |
-| Idempotency / retry / duplicate handling | `clientPointId` único e finish idempotente                                                             |
-| Auth boundaries & rate limits            | Usuário demo fixo no MVP; rate limit por IP; autenticação real explicitamente fora do escopo           |
-| Concurrency / ordering                   | Índice parcial garante uma viagem ativa; timestamps monotônicos e locks/transação na finalização       |
-| Data lifecycle / expiry                  | Sem expiração automática; exclusão fica para requisito futuro                                          |
-| Observability                            | Logs JSON com request id, trip id, evento e razão de rejeição, sem coordenadas completas no log normal |
-| External-dependency failure              | Waze e tiles não bloqueiam captura; resumo local não depende de API externa                            |
-| State-transition integrity               | `ACTIVE -> FINISHED`; demais transições rejeitadas; finish repetido é idempotente                      |
+| Dimension                                | Resolution                                                                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Input validation & bounds                | Coordenadas, timestamps, accuracy, tamanho de lote e IDs validados por schema no backend                           |
+| Failure / partial-failure states         | Início aceita sinal aproximado sem inseri-lo na trilha; fila local trata falha posterior; finalização transacional |
+| Idempotency / retry / duplicate handling | `clientPointId` único e finish idempotente                                                                         |
+| Auth boundaries & rate limits            | Usuário demo fixo no MVP; rate limit por IP; autenticação real explicitamente fora do escopo                       |
+| Concurrency / ordering                   | Índice parcial garante uma viagem ativa; timestamps monotônicos e locks/transação na finalização                   |
+| Data lifecycle / expiry                  | Sem expiração automática; exclusão fica para requisito futuro                                                      |
+| Observability                            | Logs JSON com request id, trip id, evento e razão de rejeição, sem coordenadas completas no log normal             |
+| External-dependency failure              | Waze e tiles não bloqueiam captura; resumo local não depende de API externa                                        |
+| State-transition integrity               | `ACTIVE -> FINISHED`; demais transições rejeitadas; finish repetido é idempotente                                  |
 
 ## Requirement Traceability
 
 | Requirement ID | Story                                       | Status                      |
 | -------------- | ------------------------------------------- | --------------------------- |
-| TRIP-01        | Iniciar e registrar viagem                  | Complete (T19)              |
+| TRIP-01        | Iniciar e registrar viagem                  | Complete (T19, T26)         |
 | TRIP-02        | Validar e tornar ingestão idempotente       | Complete (T13, T24)         |
 | TRIP-03        | Fila de sincronização local                 | Complete (T19)              |
 | TRIP-04        | Tela de viagem ativa e mapa                 | Complete (T19)              |

@@ -18,15 +18,20 @@ export const coordinatesSchema = z
   })
   .strict();
 
-export const locationSampleSchema = coordinatesSchema
+const measuredLocationSchema = coordinatesSchema
   .extend({
     clientPointId: z.string().uuid(),
     recordedAt: timestampSchema,
-    accuracyM: z.number().finite().positive().max(GPS_MAX_ACCURACY_METERS),
+    accuracyM: z.number().finite().positive(),
     speedMps: speedSchema.nullable().optional(),
     altitudeM: z.number().finite().nullable().optional(),
   })
   .strict();
+
+export const initialLocationSampleSchema = measuredLocationSchema;
+export const locationSampleSchema = measuredLocationSchema.extend({
+  accuracyM: z.number().finite().positive().max(GPS_MAX_ACCURACY_METERS),
+});
 
 export const trackingOptionsSchema = z
   .object({
@@ -63,7 +68,7 @@ export const startTripRequestSchema = z
   .object({
     originLabel: z.string().trim().min(1).max(160).optional(),
     destination: destinationSchema.optional(),
-    firstLocation: locationSampleSchema,
+    firstLocation: initialLocationSampleSchema,
   })
   .strict();
 

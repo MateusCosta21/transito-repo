@@ -1,4 +1,4 @@
-import type { StartTripRequest, TripSnapshot } from '@trip/shared';
+import { GPS_MAX_ACCURACY_METERS, type StartTripRequest, type TripSnapshot } from '@trip/shared';
 
 import { calculateTripMetrics } from '../../domain/trips/trip-metrics.js';
 import { DEMO_USER_ID, type TripRepository } from './trip-repository.js';
@@ -42,6 +42,7 @@ export class StartTripService {
         userId: DEMO_USER_ID,
         startedAt: input.firstLocation.recordedAt,
         firstLocation: input.firstLocation,
+        acceptFirstLocation: input.firstLocation.accuracyM <= GPS_MAX_ACCURACY_METERS,
         ...(input.originLabel ? { originLabel: input.originLabel } : {}),
         ...(input.destination ? { destination: input.destination } : {}),
       });

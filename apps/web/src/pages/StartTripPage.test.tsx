@@ -140,8 +140,21 @@ describe('StartTripPage', () => {
     );
   });
 
+  it('starts the trip when the initial GPS reading is coarse', async () => {
+    const coarsePoint = { ...point, accuracyM: 5_000 };
+    const startTrip = vi.fn().mockResolvedValue({ ...snapshot, acceptedPoints: [] });
+    setup({ startTrip }, { getCurrentPosition: vi.fn().mockResolvedValue(coarsePoint) });
+    fillDestination();
+    fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
+
+    await screen.findByRole('heading', { name: 'Viagem em andamento' });
+    expect(startTrip).toHaveBeenCalledWith({
+      destination: { label: 'Praia do Futuro, Fortaleza - CE' },
+      firstLocation: coarsePoint,
+    });
+  });
+
   it.each([
-    ['above the accepted limit', 500],
     ['zero', 0],
     ['not finite', Number.NaN],
   ])('does not call the API when initial GPS accuracy is %s', async (_case, accuracyM) => {
@@ -154,7 +167,9 @@ describe('StartTripPage', () => {
     fillDestination();
     fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('O sinal GPS está impreciso');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O GPS retornou uma leitura inválida',
+    );
     expect(startTrip).not.toHaveBeenCalled();
   });
 
@@ -169,7 +184,9 @@ describe('StartTripPage', () => {
     fillDestination();
     fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('O sinal GPS está impreciso');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível validar sua localização',
+    );
   });
 
   it('redirects an existing active trip without requesting GPS', async () => {

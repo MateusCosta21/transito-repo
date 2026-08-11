@@ -101,6 +101,37 @@ test.describe.serial('mobile trip journal', () => {
     await expect(page).toHaveURL(new RegExp(`/trips/${tripId}$`));
   });
 
+  test('starts with coarse desktop location and waits for a precise route point', async ({
+    context,
+    page,
+    request,
+  }) => {
+    await context.grantPermissions(['geolocation'], { origin: appOrigin });
+    await context.setGeolocation({ ...initial, accuracy: 5_000 });
+    const tripId = await startFromUi(page);
+
+    await expect(page.getByText(/Aguardando um sinal GPS preciso/)).toBeVisible();
+    expect(
+      (
+        (await (await request.get(`/api/v1/trips/${tripId}`)).json()) as {
+          acceptedPoints: unknown[];
+        }
+      ).acceptedPoints,
+    ).toEqual([]);
+
+    await context.setGeolocation({ ...initial, latitude: -3.7318, accuracy: 10 });
+    await expect
+      .poll(async () =>
+        (await request.get(`/api/v1/trips/${tripId}`))
+          .json()
+          .then((trip: { acceptedPoints: unknown[] }) => trip.acceptedPoints.length),
+      )
+      .toBeGreaterThanOrEqual(1);
+    await expect(page.getByText(/Aguardando um sinal GPS preciso/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Finalizar viagem' }).click();
+    await expect(page).toHaveURL(new RegExp(`/trips/${tripId}$`));
+  });
+
   test('denied GPS shows recovery guidance and creates no trip', async ({
     context,
     page,

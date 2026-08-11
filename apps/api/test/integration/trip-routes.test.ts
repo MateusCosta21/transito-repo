@@ -75,6 +75,43 @@ suite('trip start and active routes', () => {
     ).toBe(1);
   });
 
+  it('starts with a coarse reading without adding it to the accepted route', async () => {
+    const coarseLocation = { ...firstLocation, accuracyM: 5_000 };
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/trips',
+      payload: {
+        destination: { label: 'Rua Olegário Memória, 2495, Fortaleza - CE' },
+        firstLocation: coarseLocation,
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      status: 'ACTIVE',
+      startedAt: coarseLocation.recordedAt,
+      acceptedPoints: [],
+    });
+    const persisted = await pool.query<{
+      location_count: string;
+      start_latitude: number;
+      start_longitude: number;
+    }>(
+      `SELECT
+         (SELECT count(*) FROM trip_locations WHERE trip_id = t.id) AS location_count,
+         ST_Y(t.start_location::geometry) AS start_latitude,
+         ST_X(t.start_location::geometry) AS start_longitude
+       FROM trips t
+       WHERE t.id = $1`,
+      [response.json<{ tripId: string }>().tripId],
+    );
+    expect(persisted.rows[0]).toEqual({
+      location_count: '0',
+      start_latitude: coarseLocation.latitude,
+      start_longitude: coarseLocation.longitude,
+    });
+  });
+
   it('persists a user-facing destination address without requiring destination coordinates', async () => {
     const destination = { label: 'Praia do Futuro, Fortaleza - CE' };
     const response = await app.inject({

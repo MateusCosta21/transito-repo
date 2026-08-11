@@ -126,6 +126,8 @@ Um índice parcial único em `(user_id) WHERE status = 'ACTIVE'` garante uma via
 
 O fluxo principal recebe `destination_label` como nome de lugar ou endereço e usa o parâmetro textual `q` do Waze. `destination` permanece opcional para compatibilidade com registros que já possuam coordenadas; o usuário nunca precisa digitá-las.
 
+`start_location` pode registrar a leitura aproximada usada para iniciar a sessão, mas `trip_locations` recebe essa leitura somente quando `accuracy_m <= 50`. Assim, computadores sem GPS dedicado conseguem criar a viagem sem introduzir um ponto falso na polilinha ou nas métricas; o watch descarta novas leituras imprecisas localmente até obter sinal aceitável.
+
 ### `trip_locations`
 
 | Column                                  | Type                  | Notes                            |

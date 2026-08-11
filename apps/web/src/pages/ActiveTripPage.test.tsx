@@ -46,7 +46,7 @@ const base = {
   acceptedPoints: [point],
 };
 
-function setup(pendingSamples: LocationSample[] = []) {
+function setup(pendingSamples: LocationSample[] = [], initialSnapshot = base) {
   let onSample: ((sample: Omit<typeof point, 'id'>) => void) | undefined;
   const stop = vi.fn().mockResolvedValue(undefined);
   const watch = vi.fn(
@@ -70,7 +70,7 @@ function setup(pendingSamples: LocationSample[] = []) {
       { ...point, id: '2', clientPointId: '00000000-0000-4000-8000-000000000002', latitude: -3.7 },
     ],
   };
-  const getActiveTrip = vi.fn().mockResolvedValueOnce(base).mockResolvedValue(refreshed);
+  const getActiveTrip = vi.fn().mockResolvedValueOnce(initialSnapshot).mockResolvedValue(refreshed);
   const finishTrip = vi.fn().mockResolvedValue({ ...refreshed, status: 'FINISHED' });
   const api = { getActiveTrip, finishTrip } as unknown as TripApi;
   const enqueue = vi.fn().mockResolvedValue(undefined);
@@ -109,6 +109,45 @@ function setup(pendingSamples: LocationSample[] = []) {
 }
 
 describe('ActiveTripPage', () => {
+  it('waits for a precise point and never queues coarse watch readings', async () => {
+    const waiting = {
+      ...base,
+      metrics: {
+        distanceMeters: 0,
+        totalDurationMs: 0,
+        movingDurationMs: 0,
+        stoppedDurationMs: 0,
+        averageSpeedMps: 0,
+        maximumSpeedMps: 0,
+        stopCount: 0,
+      },
+      acceptedPoints: [],
+    };
+    const { emit, enqueue, flush } = setup([], waiting);
+    expect(await screen.findByText(/Aguardando um sinal GPS preciso/)).toBeVisible();
+
+    const coarse = {
+      ...point,
+      clientPointId: '00000000-0000-4000-8000-000000000010',
+      recordedAt: '2026-08-10T12:00:10.000Z',
+      accuracyM: 5_000,
+    };
+    delete (coarse as Partial<typeof point>).id;
+    act(() => emit(coarse));
+    await waitFor(() => expect(enqueue).not.toHaveBeenCalled());
+    expect(flush).not.toHaveBeenCalled();
+
+    const precise = {
+      ...coarse,
+      clientPointId: '00000000-0000-4000-8000-000000000011',
+      recordedAt: '2026-08-10T12:00:20.000Z',
+      accuracyM: 8,
+    };
+    act(() => emit(precise));
+    await waitFor(() => expect(enqueue).toHaveBeenCalledWith(base.tripId, precise));
+    expect(flush).toHaveBeenCalled();
+  });
+
   it('shows accepted metrics/path and updates only after queued synchronization', async () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse(base.startedAt) + 300_000);
     const { emit, enqueue, flush } = setup();

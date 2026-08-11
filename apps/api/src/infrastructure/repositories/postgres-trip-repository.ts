@@ -168,7 +168,9 @@ export class PostgresTripRepository implements TripRepository {
     );
     const trip = result.rows[0];
     if (!trip) throw new Error('Trip insert did not return a row');
-    await this.insertLocations(trip.trip_id, [input.firstLocation]);
+    if (input.acceptFirstLocation !== false) {
+      await this.insertLocations(trip.trip_id, [input.firstLocation]);
+    }
     return mapTrip(trip);
   }
 

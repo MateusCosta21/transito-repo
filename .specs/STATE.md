@@ -47,13 +47,22 @@
 - **Date**: 2026-08-10
 - **Status**: active
 
+### AD-006
+
+- **Decision**: uma leitura inicial válida com accuracy acima de 50 m cria a viagem `ACTIVE`, ancora `start_location`/`started_at`, mas não entra em `trip_locations`, rota ou métricas; o watch descarta leituras imprecisas até receber a primeira leitura confiável.
+- **Reason**: navegadores em computadores sem GPS dedicado fornecem localização aproximada e não devem bloquear a sessão, mas falsificar precisão ou calcular distância a partir dela corromperia o diário.
+- **Trade-off**: a viagem pode permanecer ativa com distância zero até o aparelho obter sinal preciso; para métricas reais, ainda é necessário GPS adequado.
+- **Scope**: contrato de início, criação PostgreSQL e telas inicial/ativa.
+- **Date**: 2026-08-11
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Validate — initial GPS error correction complete
-- **Completed**: T1–T25 implementation, destination address correction, actionable initial-GPS validation, full-stack mobile acceptance coverage, Android foreground scaffold and operator documentation
+- **Phase / Task**: Validate — T26 coarse initial GPS start
+- **Completed**: T1–T26 implementation, including address-first destination and non-blocking coarse initial GPS
 - **In-progress** (file:line): none
-- **Next step**: user acceptance of the initial-GPS recovery message, then production APK packaging
+- **Next step**: independent verification of T26, then user acceptance and production APK packaging
 - **Blockers**: none
-- **Uncommitted files**: none after the final verification commit
+- **Uncommitted files**: T26 implementation and metadata pending atomic commit
 - **Branch**: `main`

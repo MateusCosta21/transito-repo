@@ -9,6 +9,7 @@ export interface CreateTripInput {
   userId: string;
   startedAt: string;
   firstLocation: LocationSample;
+  acceptFirstLocation?: boolean;
   originLabel?: string;
   destination?: Destination;
 }

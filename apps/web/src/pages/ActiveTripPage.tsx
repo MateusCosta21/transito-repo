@@ -72,6 +72,7 @@ export function ActiveTripPage({
     let disposed = false;
     let latestRecordedAt = trip.acceptedPoints.at(-1)?.recordedAt ?? trip.startedAt;
     const accept = async (sample: LocationSample) => {
+      if (sample.accuracyM > tracking.maximumAccuracyM) return;
       if (Date.parse(sample.recordedAt) <= Date.parse(latestRecordedAt)) return;
       latestRecordedAt = sample.recordedAt;
       await queue.enqueue(tripId, sample);
@@ -178,6 +179,12 @@ export function ActiveTripPage({
         </div>
       </section>
       <TripMap points={snapshot.acceptedPoints} onTileError={() => setMapFailed(true)} />
+      {snapshot.acceptedPoints.length === 0 ? (
+        <p role="status" className="notice">
+          <strong>Aguardando um sinal GPS preciso.</strong> A viagem já começou; distância e trajeto
+          serão registrados a partir do primeiro ponto confiável.
+        </p>
+      ) : null}
       {mapFailed ? (
         <p role="status" className="notice">
           O mapa está indisponível. A captura e as métricas continuam funcionando.

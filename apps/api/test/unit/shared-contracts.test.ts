@@ -4,6 +4,7 @@ import {
   GPS_MAX_ACCURACY_METERS,
   LOCATION_BATCH_LIMIT,
   destinationSchema,
+  startTripRequestSchema,
   locationSampleSchema,
   paginationQuerySchema,
   recordLocationsRequestSchema,
@@ -42,6 +43,23 @@ describe('locationSampleSchema', () => {
     expect(locationSampleSchema.safeParse({ ...validLocation, synthetic: true }).success).toBe(
       false,
     );
+  });
+});
+
+describe('startTripRequestSchema', () => {
+  it('accepts a valid coarse initial reading without relaxing route-point validation', () => {
+    const coarse = { ...validLocation, accuracyM: GPS_MAX_ACCURACY_METERS + 500 };
+
+    expect(startTripRequestSchema.parse({ firstLocation: coarse }).firstLocation).toEqual(coarse);
+    expect(locationSampleSchema.safeParse(coarse).success).toBe(false);
+  });
+
+  it.each([0, Number.NaN])('rejects invalid initial accuracy %s', (accuracyM) => {
+    expect(
+      startTripRequestSchema.safeParse({
+        firstLocation: { ...validLocation, accuracyM },
+      }).success,
+    ).toBe(false);
   });
 });
 

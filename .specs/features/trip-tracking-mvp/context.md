@@ -36,6 +36,7 @@ Entrega uma fatia vertical utilizável: iniciar viagem, capturar GPS real em for
 ### Localização e Android
 
 - `LocationProvider` define permissões, obtenção inicial, watch e stop.
+- Uma leitura inicial aproximada não bloqueia a criação: ancora apenas local/horário da viagem e fica fora da trilha e das métricas; a tela ativa aguarda o primeiro ponto com accuracy de até 50 m.
 - `WebLocationProvider` usa Geolocation API apenas em foreground.
 - `CapacitorLocationProvider` usa API nativa quando disponível, mas não promete background por si só.
 - O futuro background Android será um adaptador separado apoiado em foreground service, notificação persistente, permissões e persistência local; deverá ser validado em dispositivo real.

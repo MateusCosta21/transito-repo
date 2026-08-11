@@ -437,6 +437,21 @@ T22 → T23 → T24 → T25
 **Gate**: Build
 **Commit**: `docs(project): document trip MVP operation`
 
+### T26: Allow trip start while waiting for precise GPS
+
+**Status**: Complete (`fix(trips): start while waiting for precise GPS`)
+
+**What**: Accept a valid coarse initial reading to create the active session without persisting it as a route point, discard coarse watch readings locally and explain the waiting state.
+**Where**: shared start contract, API start service/repository, start and active React pages
+**Depends on**: T25
+**Reuses**: `GPS_MAX_ACCURACY_METERS`, accepted-point snapshots and `LocationProvider`
+**Requirement**: TRIP-01, TRIP-04
+**Tools**: local filesystem; skills `tlc-spec-driven`, `frontend-design`
+**Done when**: accuracy above 50 m returns `201 ACTIVE` with zero accepted points and zero `trip_locations`; precise initial behavior is unchanged; the start page navigates instead of blocking; the active page announces that it is waiting and never queues coarse watch samples.
+**Tests**: shared contract, PostGIS route integration and React component tests
+**Gate**: Full Browser
+**Commit**: `fix(trips): start while waiting for precise GPS`
+
 ## Phase Execution Map
 
 ```text
@@ -446,7 +461,7 @@ Phase 2: T8 → T9 → T10 → T11 → T12 → T13 → T14 → T15
                                                    ↓
 Phase 3: T16 → T17 → T18 → T19 → T20 → T21 → T22
                                             ↓
-Phase 4: T23 → T24 → T25
+Phase 4: T23 → T24 → T25 → T26
 ```
 
 All dependencies follow the primary sequential chain. Earlier transitive dependencies remain satisfied by the preceding tasks.
@@ -462,6 +477,7 @@ All dependencies follow the primary sequential chain. Earlier transitive depende
 | T16–T17    | one infrastructure boundary each                             | ✅ Granular           |
 | T18–T22    | one user journey/page concern each                           | ✅ Granular           |
 | T23–T25    | one native/test/docs deliverable each                        | ✅ Granular           |
+| T26        | one cohesive coarse-GPS start correction                     | ✅ Cohesive exception |
 
 ## Diagram-Definition Cross-Check
 
@@ -492,6 +508,7 @@ All dependencies follow the primary sequential chain. Earlier transitive depende
 | T23  | T22                    | phase boundary T22→T23 | ✅     |
 | T24  | T23                    | T23→T24                | ✅     |
 | T25  | T24                    | T24→T25                | ✅     |
+| T26  | T25                    | T25→T26                | ✅     |
 
 ## Test Co-location Validation
 
@@ -502,13 +519,14 @@ All dependencies follow the primary sequential chain. Earlier transitive depende
 | T3,T5,T11–T15           | DB/routes/repository            | integration     | integration in same commit | ✅     |
 | T6,T18–T22              | React                           | component       | component in same commit   | ✅     |
 | T24                     | full user flow                  | e2e             | e2e                        | ✅     |
+| T26                     | contract/API/React/full flow    | all affected    | unit/integration/e2e       | ✅     |
 
 ## Delegation Packing
 
-25 tasks across four phases pack into three sequential whole-phase batches:
+The original 25 tasks across four phases packed into three sequential whole-phase batches; T26 is a post-validation correction executed atomically after user acceptance feedback:
 
 1. Worker 1: Phase 1 — T1–T7 (7 tasks).
 2. Worker 2: Phase 2 — T8–T15 (8 tasks).
 3. Worker 3: Phases 3–4 — T16–T25 (10 tasks; final 3-task tail folded into the preceding batch).
 
-After T25, an independent Verifier runs the build gate, spec-anchored coverage audit and discrimination sensor before completion.
+After T26, an independent Verifier runs the build gate, spec-anchored coverage audit and discrimination sensor before completion.

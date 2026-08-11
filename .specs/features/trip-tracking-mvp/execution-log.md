@@ -1,5 +1,12 @@
 # Execution Log
 
+## T26 — Start while waiting for precise GPS
+
+- User report: desktop browser location remained too coarse and the previous actionable error still blocked trip creation.
+- Decision: a valid coarse initial reading creates the `ACTIVE` trip and anchors its start, but is not inserted into `trip_locations`; route, distance and metrics still use only readings with accuracy up to 50 m.
+- UI behavior: the start page navigates normally; the active page explains that the trip has begun while awaiting precise GPS and filters coarse watch samples before the durable queue.
+- Evidence: shared/API unit 31/31, real PostGIS integration 38/38, web 64/64, strict checks/build/format/audit pass, rebuilt Compose healthy and Playwright 6/6 including a 5,000 m coarse start followed by a 10 m accepted point and successful finish.
+
 ## Initial GPS error diagnosis and recovery copy
 
 - User report: the start screen incorrectly blamed the connection after four real `400` responses.
