@@ -452,6 +452,21 @@ T22 → T23 → T24 → T25
 **Gate**: Full Browser
 **Commit**: `fix(trips): start while waiting for precise GPS`
 
+### T27: Deploy an isolated HTTPS VPS stack
+
+**Status**: In progress
+
+**What**: Add and deploy a production Compose topology with internal PostGIS/API/web, one-shot migrations and a Caddy TLS endpoint that coexists with the VPS legacy port-80 stack.
+**Where**: `docker-compose.production.yml`, `infra/proxy/Caddyfile`, VPS `/opt/diario-de-estrada`, operator documentation
+**Depends on**: T26
+**Reuses**: existing Dockerfiles, healthchecks, migrations and web `/api/` proxy
+**Requirement**: TRIP-12, TRIP-13, TRIP-14
+**Tools**: Docker/SSH; skill `tlc-spec-driven`
+**Done when**: production config validates; secrets are generated outside Git with mode 600; database/API/web expose no host ports; HTTPS live/ready/web checks pass through the public domain; the legacy VPS service remains healthy on port 80.
+**Tests**: Compose config/build, migration repeatability, container inspection and public HTTP/HTTPS probes
+**Gate**: Build + deployed smoke
+**Commit**: `build(deploy): add isolated HTTPS VPS stack`
+
 ## Phase Execution Map
 
 ```text
@@ -461,7 +476,7 @@ Phase 2: T8 → T9 → T10 → T11 → T12 → T13 → T14 → T15
                                                    ↓
 Phase 3: T16 → T17 → T18 → T19 → T20 → T21 → T22
                                             ↓
-Phase 4: T23 → T24 → T25 → T26
+Phase 4: T23 → T24 → T25 → T26 → T27
 ```
 
 All dependencies follow the primary sequential chain. Earlier transitive dependencies remain satisfied by the preceding tasks.
@@ -478,6 +493,7 @@ All dependencies follow the primary sequential chain. Earlier transitive depende
 | T18–T22    | one user journey/page concern each                           | ✅ Granular           |
 | T23–T25    | one native/test/docs deliverable each                        | ✅ Granular           |
 | T26        | one cohesive coarse-GPS start correction                     | ✅ Cohesive exception |
+| T27        | one isolated production deployment topology                  | ✅ Cohesive exception |
 
 ## Diagram-Definition Cross-Check
 
@@ -509,6 +525,7 @@ All dependencies follow the primary sequential chain. Earlier transitive depende
 | T24  | T23                    | T23→T24                | ✅     |
 | T25  | T24                    | T24→T25                | ✅     |
 | T26  | T25                    | T25→T26                | ✅     |
+| T27  | T26                    | T26→T27                | ✅     |
 
 ## Test Co-location Validation
 
@@ -520,6 +537,7 @@ All dependencies follow the primary sequential chain. Earlier transitive depende
 | T6,T18–T22              | React                           | component       | component in same commit   | ✅     |
 | T24                     | full user flow                  | e2e             | e2e                        | ✅     |
 | T26                     | contract/API/React/full flow    | all affected    | unit/integration/e2e       | ✅     |
+| T27                     | deployment config and live VPS  | build + smoke   | config/build/public probes | ✅     |
 
 ## Delegation Packing
 
@@ -529,4 +547,4 @@ The original 25 tasks across four phases packed into three sequential whole-phas
 2. Worker 2: Phase 2 — T8–T15 (8 tasks).
 3. Worker 3: Phases 3–4 — T16–T25 (10 tasks; final 3-task tail folded into the preceding batch).
 
-After T26, an independent Verifier runs the build gate, spec-anchored coverage audit and discrimination sensor before completion.
+After T27, an independent Verifier runs the build gate, spec-anchored coverage audit and discrimination sensor before completion.

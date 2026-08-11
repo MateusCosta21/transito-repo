@@ -291,6 +291,12 @@ flowchart TD
 - Pino emite JSON com redaction de headers e contexto mínimo.
 - A ausência de autenticação real é explícita; não haverá login fictício que pareça seguro.
 
+## 9. Production VPS Topology
+
+O deploy de VPS usa um projeto Compose separado: PostGIS sem porta publicada, migration one-shot, API e web apenas na rede interna e Caddy como única entrada em `443/tcp` e `443/udp`. O frontend continua encaminhando `/api/` para a API, então navegador e APK usam o mesmo endpoint HTTPS. O proxy não publica a porta 80, permitindo coexistência com o stack legado já presente na VPS; o certificado automático usa o desafio TLS-ALPN na porta 443.
+
+O domínio temporário baseado no IP serve somente para validação do APK. A ausência de autenticação real permanece bloqueio explícito para uso público com dados pessoais.
+
 ## Code Reuse Analysis
 
 Não há código existente para reutilizar; o workspace começou vazio. Reutilização será interna: schemas compartilhados alimentam frontend/API, fixtures alimentam testes de métricas e componentes visuais compartilham tokens/primitivos.

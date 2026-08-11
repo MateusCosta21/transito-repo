@@ -1,5 +1,11 @@
 # Execution Log
 
+## T27 — Isolated HTTPS VPS deployment
+
+- Discovery: Ubuntu 24.04 VPS with 1 vCPU, 4 GB RAM and 43 GB free already runs the unrelated `petfind` Compose stack on port 80; its containers and files remain untouched.
+- Design: a separate Compose project publishes only Caddy on 443 TCP/UDP; PostGIS, API and web have no host ports. The temporary staging hostname resolves directly to the VPS and Caddy uses automatic HTTPS through TLS-ALPN, so the legacy port-80 service can coexist.
+- Local configuration gate: Compose interpolation passed; inspection proved zero published ports for database/API/web and only 443 for the proxy; the pinned Caddy 2.11.4 image validated the Caddyfile successfully.
+
 ## T26 — Start while waiting for precise GPS
 
 - User report: desktop browser location remained too coarse and the previous actionable error still blocked trip creation.

@@ -157,6 +157,32 @@ O Android atual declara apenas `ACCESS_COARSE_LOCATION` e `ACCESS_FINE_LOCATION`
 
 Background real é uma etapa futura, não simulada neste MVP. Ela exige selecionar e auditar um provider/plugin nativo, implementar foreground service e notificação persistente, solicitar `ACCESS_BACKGROUND_LOCATION` com consentimento e disclosure claros, tratar reinício/bateria/fabricantes, manter a fila idempotente, realizar testes em aparelhos e revisar políticas de privacidade e da Play Store.
 
+## Deploy em VPS com HTTPS
+
+O arquivo `docker-compose.production.yml` executa um stack isolado com PostGIS, migration one-shot, API, web e Caddy. Somente `443/tcp` e `443/udp` são publicados; API e banco permanecem na rede Docker. O proxy usa o desafio TLS-ALPN do HTTPS automático, permitindo coexistir com outro serviço já ligado à porta 80.
+
+Crie `.env.production` fora do Git:
+
+```dotenv
+APP_DOMAIN=diario-estrada.example.com
+POSTGRES_DB=trip_journal
+POSTGRES_USER=trip_app
+POSTGRES_PASSWORD=replace-with-a-generated-secret
+API_RATE_LIMIT_MAX=60
+API_RATE_LIMIT_WINDOW_MS=60000
+```
+
+Então execute:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.production.yml config --quiet
+docker compose --env-file .env.production -f docker-compose.production.yml build
+docker compose --env-file .env.production -f docker-compose.production.yml up -d
+docker compose --env-file .env.production -f docker-compose.production.yml ps
+```
+
+O DNS de `APP_DOMAIN` deve apontar para a VPS e a porta 443 deve estar liberada. Para o APK, compile com `VITE_API_URL=https://APP_DOMAIN/api/v1`. O endpoint temporário não substitui autenticação: antes de armazenar dados pessoais reais, implemente identidade/autorização por usuário.
+
 ## Limitações conhecidas
 
 - Rastreamento web somente em primeiro plano; mantenha a tela ativa.

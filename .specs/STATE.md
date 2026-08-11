@@ -56,13 +56,22 @@
 - **Date**: 2026-08-11
 - **Status**: active
 
+### AD-007
+
+- **Decision**: implantar o MVP em um projeto Compose isolado, publicar somente Caddy em 443 e usar temporariamente `diario-estrada.187-77-247-211.sslip.io`; banco, API e web permanecem sem portas host.
+- **Reason**: a VPS já executa o stack `petfind` na porta 80; TLS-ALPN em 443 permite validar o APK sem alterar esse serviço legado.
+- **Trade-off**: o domínio baseado em IP é apenas staging e a API ainda não possui autenticação real para dados pessoais de produção.
+- **Scope**: deploy VPS e endpoint consumido pelo APK.
+- **Date**: 2026-08-11
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Validate — T26 coarse initial GPS start complete
+- **Phase / Task**: Execute — T27 isolated HTTPS VPS deploy
 - **Completed**: T1–T26 implementation, including address-first destination and non-blocking coarse initial GPS
-- **In-progress** (file:line): none
-- **Next step**: user acceptance of T26, then production APK packaging
+- **In-progress** (file:line): production Compose/Caddy configuration and remote deployment
+- **Next step**: validate production config, deploy to VPS and run public smoke checks
 - **Blockers**: none
-- **Uncommitted files**: none after the final verification commit
+- **Uncommitted files**: T27 production configuration and metadata
 - **Branch**: `main`
