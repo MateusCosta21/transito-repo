@@ -6,6 +6,7 @@
 - Changes: active UI tests now assert the heading, controlled live clock, distance, moving/stopped time, stop count, accepted-only map and finish action before and after snapshot refresh; ingestion now preserves typed domain rejection reasons and emits privacy-safe `location_rejected` logs, while schema-level low accuracy logs `LOW_ACCURACY` before returning the existing `400`; a logger-stream integration test discriminates both reasons and asserts no coordinate fields; the declared formatter was applied repository-wide.
 - Evidence: strict checks/build passed; web 57/57; API 26/26 unit plus 36/36 PostGIS integration; Playwright 5/5 against rebuilt Compose; repeat migration and live/ready/web health passed; Capacitor build/sync and foreground-only manifest inspection passed; Prettier check and audit (zero vulnerabilities) passed.
 - Scope: no API response shape/status change, no test weakening and no Android background behavior added.
+- Independent re-verification: PASS at `bf9dc41`; 3/3 prior gaps resolved, 124 checks passed with 0 failed/skipped, audit zero, Playwright 5/5 and the corrected active-metric discrimination sensor was killed 1/1. Full evidence is in `validation.md`.
 
 ## T25 — Document operation and architecture
 

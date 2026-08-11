@@ -41,10 +41,10 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Execute / Phase 4 — T25 complete
+- **Phase / Task**: Validate — independent verification complete
 - **Completed**: T1–T25 implementation, full-stack mobile acceptance coverage, Android foreground scaffold and operator documentation
 - **In-progress** (file:line): none
-- **Next step**: independent verifier re-runs the final audit after the first validation corrections
+- **Next step**: interactive user acceptance test on the running mobile web application
 - **Blockers**: none
-- **Uncommitted files**: none after the T25 atomic commit
+- **Uncommitted files**: none after the final verification commit
 - **Branch**: `main`
