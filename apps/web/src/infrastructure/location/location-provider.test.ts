@@ -1,7 +1,14 @@
 import type { TrackingOptions } from '@trip/shared';
+import type {
+  BackgroundGeolocationPlugin,
+  CallbackError,
+  Location as BackgroundLocation,
+  StartOptions,
+} from '@capgo/background-geolocation';
 import { describe, expect, it, vi } from 'vitest';
 
 import { CapacitorLocationProvider } from './capacitor-location-provider.js';
+import { BackgroundLocationProvider } from './background-location-provider.js';
 import { createLocationProvider } from './index.js';
 import type { LocationProvider } from './location-provider.js';
 import { WebLocationProvider } from './web-location-provider.js';
@@ -158,5 +165,63 @@ describe('CapacitorLocationProvider', () => {
     await watch.stop();
     expect(clearWatch).toHaveBeenCalledWith({ id: 'native-watch' });
     expect(provider.supportsBackground).toBe(false);
+  });
+});
+
+describe('BackgroundLocationProvider', () => {
+  it('streams native samples with a persistent notification and stops exactly once', async () => {
+    let callback: (location?: BackgroundLocation, error?: CallbackError) => void = () => undefined;
+    const start = vi.fn(
+      (
+        _options: StartOptions,
+        next: (location?: BackgroundLocation, error?: CallbackError) => void,
+      ) => {
+        callback = next;
+        return Promise.resolve();
+      },
+    );
+    const stop = vi.fn(() => Promise.resolve());
+    const background = {
+      start,
+      stop,
+    } as unknown as BackgroundGeolocationPlugin;
+    const foreground = {
+      requestPermission: vi.fn(),
+      getCurrentPosition: vi.fn(),
+    } as unknown as LocationProvider;
+    const provider = new BackgroundLocationProvider(foreground, background, () => 'background-1');
+    const onSample = vi.fn();
+    const watch = await provider.watch(options, onSample, vi.fn());
+    callback({
+      latitude: -3.7319,
+      longitude: -38.5267,
+      accuracy: 7,
+      altitude: null,
+      altitudeAccuracy: null,
+      simulated: false,
+      bearing: null,
+      speed: 12,
+      time: Date.parse('2026-08-11T15:00:00.000Z'),
+    });
+    expect(start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        backgroundMessage: 'Registrando seu trajeto com o GPS.',
+        distanceFilter: 10,
+      }),
+      expect.any(Function),
+    );
+    expect(onSample).toHaveBeenCalledWith({
+      clientPointId: 'background-1',
+      latitude: -3.7319,
+      longitude: -38.5267,
+      recordedAt: '2026-08-11T15:00:00.000Z',
+      accuracyM: 7,
+      speedMps: 12,
+      altitudeM: null,
+    });
+    expect(provider.supportsBackground).toBe(true);
+    await watch.stop();
+    await watch.stop();
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });

@@ -20,7 +20,7 @@ export interface LocationWatch {
 
 export interface LocationProvider {
   readonly platform: 'web' | 'capacitor';
-  readonly supportsBackground: false;
+  readonly supportsBackground: boolean;
   requestPermission(): Promise<LocationPermission>;
   getCurrentPosition(options: TrackingOptions): Promise<LocationSample>;
   watch(

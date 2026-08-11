@@ -14,15 +14,15 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 
 ## Out of Scope
 
-| Feature                                                | Reason                                                                                                                                             |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rastreamento real em background no Android             | Requer plugin/serviço nativo, permissões, notificação persistente e testes em aparelho; o MVP entrega o contrato e documentação, não simulação web |
-| Publicação e assinatura na Play Store                  | Etapa de distribuição posterior                                                                                                                    |
-| Provedor externo de IA                                 | O MVP usa `TripSummaryGenerator` determinístico no backend                                                                                         |
-| Identificação automática de POIs                       | Fase futura já prevista por interface/modelagem                                                                                                    |
-| Navegação própria ou ingestão de rota do Waze          | Waze é somente navegador via deep link                                                                                                             |
-| Recuperação de senha, OAuth e gestão completa de conta | Fora do núcleo de rastreamento do MVP                                                                                                              |
-| Geocodificação/reverse geocoding paga                  | Origem/destino usam rótulos fornecidos ou fallback por coordenadas                                                                                 |
+| Feature                                                | Reason                                                                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Rastreamento real em background fora do Android        | O APK Android usa serviço foreground com notificação; outras plataformas continuam fora do escopo |
+| Publicação e assinatura na Play Store                  | Etapa de distribuição posterior                                                                   |
+| Provedor externo de IA                                 | O MVP usa `TripSummaryGenerator` determinístico no backend                                        |
+| Identificação automática de POIs                       | Fase futura já prevista por interface/modelagem                                                   |
+| Navegação própria ou ingestão de rota do Waze          | Waze é somente navegador via deep link                                                            |
+| Recuperação de senha, OAuth e gestão completa de conta | Fora do núcleo de rastreamento do MVP                                                             |
+| Geocodificação/reverse geocoding paga                  | Origem/destino usam rótulos fornecidos ou fallback por coordenadas                                |
 
 ## Assumptions & Open Questions
 
@@ -72,6 +72,7 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 1. WHEN a viagem está ativa THEN a tela SHALL destacar “Viagem em andamento”, cronômetro, distância, tempo em movimento, tempo parado, total de paradas, mapa e botão “Finalizar viagem”.
 2. WHEN novos pontos válidos são aceitos THEN as métricas e a polilinha SHALL refletir apenas esses pontos reais.
 3. WHEN não há suporte seguro a background na web THEN a tela SHALL informar a limitação sem simular captura.
+4. WHEN o APK Android envia o Waze ao primeiro plano THEN o sistema SHALL manter a captura por serviço foreground visível e usar transporte HTTP nativo.
 
 **Independent Test**: reproduzir uma trilha conhecida e observar números e polilinha atualizados.
 

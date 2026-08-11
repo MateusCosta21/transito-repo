@@ -65,6 +65,15 @@
 - **Date**: 2026-08-11
 - **Status**: active
 
+### AD-008
+
+- **Decision**: o APK Android usa serviço foreground nativo com notificação persistente para continuar capturando enquanto o Waze ocupa a tela; web permanece foreground-only.
+- **Reason**: o plugin oficial de geolocalização foreground interrompe o fluxo útil quando o WebView vai para background, produzindo viagens vazias ou incompletas.
+- **Trade-off**: há consumo adicional de bateria e notificação obrigatória durante toda viagem; o usuário pode revogar a permissão pelo Android.
+- **Scope**: provider Android, transporte HTTP nativo e ciclo ativo da viagem.
+- **Date**: 2026-08-11
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: trip-tracking-mvp

@@ -493,6 +493,19 @@ T22 → T23 → T24 → T25
 **Gate**: Quick Web plus strict check/build and audit
 **Commit**: `perf(navigation): launch Waze directly on Android`
 
+### T30: Track Android trips in the background
+
+**Status**: Complete (`feat(tracking): capture Android location in background`)
+
+**What**: Select a native foreground-service location provider in the APK, display its persistent notification and route fetch through native HTTP while backgrounded.
+**Where**: location provider/selection/tests, Capacitor config, Android resources and native sync
+**Depends on**: T29
+**Requirement**: TRIP-03, TRIP-13
+**Done when**: native callbacks map every persisted sample field; the notification is configured; stop is idempotent; web remains foreground-only; Capacitor sync discovers the background plugin.
+**Tests**: provider unit tests, strict build and Capacitor sync inspection
+**Gate**: Build
+**Commit**: `feat(tracking): capture Android location in background`
+
 ## Phase Execution Map
 
 ```text

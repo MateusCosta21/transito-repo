@@ -5,6 +5,10 @@ const config: CapacitorConfig = {
   appName: 'Diário de Estrada',
   webDir: 'dist',
   server: { androidScheme: 'https' },
+  android: { useLegacyBridge: true },
+  plugins: {
+    CapacitorHttp: { enabled: true },
+  },
 };
 
 export default config;
