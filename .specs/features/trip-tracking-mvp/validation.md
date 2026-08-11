@@ -1,86 +1,96 @@
-# MVP de Registro de Viagens — Validação da Correção de GPS
+# T26 — Coarse Initial GPS Validation
 
-**Data**: 2026-08-11
-**Spec**: `.specs/features/trip-tracking-mvp/spec.md`
-**Diff**: `339026a..81ebc74`
-**Verificador**: subagente independente (autor != verificador)
-**Veredito**: **PASS**
+**Date**: 2026-08-11
+**Spec**: `.specs/features/trip-tracking-mvp/spec.md` (`TRIP-01`, `TRIP-04`)
+**Task**: `.specs/features/trip-tracking-mvp/tasks.md` (`T26`)
+**Diff range**: `a7876db..c3708cd`
+**Verifier**: independent sub-agent (author != verifier)
+**Verdict**: **PASS**
 
-## Escopo
+## Task Completion
 
-Validação independente da correção de leitura inicial de GPS em `StartTripPage`: bloquear `accuracyM` inválida ou acima de 50 metros antes da API, orientar o usuário, distinguir rejeição `LOCATION_INVALID`, preservar a orientação de `LocationError` e manter `TypeError` como falha de conexão. Nenhuma implementação ou teste foi alterado pelo verificador; somente este relatório foi substituído.
+| Task | Status | Notes                                                                                                                          |
+| ---- | ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| T26  | Done   | One atomic implementation commit, `c3708cd fix(trips): start while waiting for precise GPS`; no blocked or partial item found. |
 
-## Critérios ancorados na especificação
+## Spec-Anchored Acceptance Evidence
 
-| Critério                    | Resultado definido                                                             | Evidência `arquivo:linha` + asserção                                                                                                                                                                                   | Resultado |
-| --------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Accuracy acima de 50 m      | Mostrar orientação de GPS impreciso e não chamar a API.                        | `apps/web/src/pages/StartTripPage.test.tsx:143-159` parametriza `accuracyM=500`, exige alerta contendo `O sinal GPS está impreciso` e `expect(startTrip).not.toHaveBeenCalled()`. Produção: `StartTripPage.tsx:55-63`. | PASS      |
-| Accuracy inválida           | Valores zero e não finitos recebem a mesma orientação e não chegam à API.      | `StartTripPage.test.tsx:143-159` parametriza `0` e `Number.NaN` com as mesmas asserções exatas de mensagem e zero chamadas. Produção verifica `Number.isFinite` e `<= 0` em `StartTripPage.tsx:56-62`.                 | PASS      |
-| Erro acionável              | A mensagem orienta área aberta/celular e aguardar alguns segundos.             | `StartTripPage.test.tsx:157-158` verifica o texto identificador; mensagem completa definida em `StartTripPage.tsx:22-23`.                                                                                              | PASS      |
-| `ApiError LOCATION_INVALID` | Rejeição da localização inicial deve aparecer como GPS impreciso, não conexão. | `StartTripPage.test.tsx:161-172` injeta `new ApiError(400, 'LOCATION_INVALID', ...)` e exige alerta contendo `O sinal GPS está impreciso`. Branch em `StartTripPage.tsx:74-76`.                                        | PASS      |
-| `LocationError TIMEOUT`     | Preservar a orientação específica emitida pelo provider de GPS.                | `StartTripPage.test.tsx:122-132` injeta `LocationError('TIMEOUT', 'O GPS demorou...')` e exige alerta contendo `O GPS demorou para responder`. Branch em `StartTripPage.tsx:72-73`.                                    | PASS      |
-| `TypeError` de rede         | Continuar exibindo a mensagem acionável de conexão.                            | `StartTripPage.test.tsx:134-141` injeta `new TypeError('offline')` e exige exatamente `Não conseguimos criar a viagem. Confira sua conexão e tente novamente.`                                                         | PASS      |
+Evidence-or-zero and the payload/conjunction rule were applied to every T26 outcome.
 
-**Resultado ancorado**: **6/6 comportamentos com resultado exato; 0 lacunas de precisão.**
+| Criterion                                    | Spec-defined outcome                                                                                                                                              | `file:line` + exact assertion                                                                                                                                                                                                                                              | Result |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Valid coarse initial reading                 | Accuracy `5000` creates a `201` trip in `ACTIVE`, preserves the coarse timestamp and returns no accepted route points.                                            | `apps/api/test/integration/trip-routes.test.ts:78` — `expect(response.statusCode).toBe(201)` at line 89 and exact `{ status: 'ACTIVE', startedAt: coarseLocation.recordedAt, acceptedPoints: [] }` at lines 90–94.                                                         | PASS   |
+| Coarse persistence boundary                  | The coarse sample anchors `start_location` but creates zero `trip_locations`.                                                                                     | `apps/api/test/integration/trip-routes.test.ts:95` — direct PostGIS query and exact equality `{ location_count: '0', start_latitude, start_longitude }` at lines 95–112. The response `startedAt` is read from the inserted trip row, covering the persisted `started_at`. | PASS   |
+| Precise initial behavior unchanged           | Accuracy within `50 m` remains the first accepted point and one location row is persisted.                                                                        | `apps/api/test/integration/trip-routes.test.ts:49` — exact `201`, `ACTIVE`, `startedAt`, full accepted point and generated ID at lines 49–70; exact DB count `1` at lines 71–75.                                                                                           | PASS   |
+| Start contract remains strict where required | Start accepts a valid coarse measurement, while route-point validation still rejects accuracy above `50`; invalid initial accuracy remains rejected.              | `apps/api/test/unit/shared-contracts.test.ts:49` — exact parsed coarse payload and `locationSampleSchema...success === false` at lines 49–55; `0` and `NaN` initial accuracy both assert `false` at lines 57–63.                                                           | PASS   |
+| Invalid coordinates remain rejected          | Latitude/longitude outside geographic bounds remain invalid, and the API creates no trip.                                                                         | `apps/api/test/unit/shared-contracts.test.ts:28` — all coordinate boundaries assert `false` at lines 28–39; `apps/api/test/integration/trip-routes.test.ts:166` — invalid latitude asserts `400 LOCATION_INVALID` and zero trip rows.                                      | PASS   |
+| Start page does not block coarse GPS         | A coarse sample is sent unchanged to the API and successful start navigates to the active trip.                                                                   | `apps/web/src/pages/StartTripPage.test.tsx:143` — exact coarse payload in `toHaveBeenCalledWith` at lines 143–154 and visible active-trip heading at line 150. Invalid `0`/`NaN` readings show the exact actionable error and never call start at lines 157–174.           | PASS   |
+| Active page waits and filters locally        | With zero accepted points, the waiting status is visible; a coarse watch sample is neither enqueued nor flushed; the next precise sample is enqueued and flushed. | `apps/web/src/pages/ActiveTripPage.test.tsx:112` — visible waiting state at line 127, coarse `5000` and negative enqueue/flush assertions at lines 129–138, precise `8` and exact enqueue/flush assertions at lines 140–148.                                               | PASS   |
+| Full browser outcome                         | Real Compose flow starts from browser accuracy `5000`, shows waiting, persists zero points, then accepts a precise point and removes waiting before finish.       | `tests/browser/trip-mobile-flow.spec.ts:104` — accuracy `5000` at line 110, waiting and exact `acceptedPoints: []` at lines 113–120, precise point persistence and waiting removal at lines 122–130, successful finish navigation at lines 131–132.                        | PASS   |
 
-## Gates proporcionais
+**Spec-anchored status**: 8/8 T26 outcomes matched; 0 uncovered criteria; 0 spec-precision gaps.
 
-| Gate                                     | Resultado                                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| `StartTripPage.test.tsx` no commit final | PASS, 12/12.                                                                       |
-| Suíte web completa                       | PASS, 63/63, 0 falhas e 0 skips.                                                   |
-| Web TypeScript/ESLint                    | PASS.                                                                              |
-| Build web Vite/TypeScript                | PASS.                                                                              |
-| Formatação/check/build de workspace      | PASS na correção; a emenda final alterou apenas a expansão parametrizada do teste. |
-| Auditoria de dependências                | PASS, 0 vulnerabilidades em 456 dependências.                                      |
+## Regression and Edge-Case Review
 
-**Contagem web anterior (`339026a`)**: 58 testes.
+| Check                                                     | Evidence                                                                                                                                                                               | Result |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Coarse sample never becomes distance/path data            | Backend exact zero-row assertion plus active-page negative enqueue assertion.                                                                                                          | PASS   |
+| First precise watch sample is accepted after coarse start | Component exact enqueue/flush and Playwright persisted-point polling.                                                                                                                  | PASS   |
+| Existing precise start remains atomic                     | Existing PostGIS route test asserts the complete point and one row.                                                                                                                    | PASS   |
+| Invalid coordinate/accuracy validation is not relaxed     | Separate initial/route schemas and exact unit/API assertions.                                                                                                                          | PASS   |
+| No test was weakened or skipped                           | Diff replaces the obsolete “coarse is invalid” expectation with the new specified outcome; invalid `0`/`NaN` and coordinate tests remain. Executed suites reported zero skipped tests. | PASS   |
 
-**Contagem web final (`81ebc74`)**: 63 testes.
-**Delta**: +5; nenhum teste removido, pulado ou enfraquecido.
+## Gate Results
 
-Compose/Playwright não foi repetido nesta correção proporcional: os cinco cenários existentes não injetam as falhas específicas de provider/API verificadas aqui, enquanto o fluxo normal de início permanece coberto pela suíte de componente completa e pelo build.
+| Command                                                                                                | Result                                                                          |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `git status --short --branch`; `git diff --check`                                                      | PASS before report; clean `main` at `c3708cd`.                                  |
+| `npm run format:check`                                                                                 | PASS; all matched files use Prettier style.                                     |
+| `npm run check`                                                                                        | PASS; strict TypeScript and ESLint for API, web and shared.                     |
+| `npm run build`                                                                                        | PASS; API/shared TypeScript and Vite production build, 166 modules.             |
+| `npm audit --json`                                                                                     | PASS; 0 vulnerabilities across 456 dependencies.                                |
+| `TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/trip_test npm run test:all -w @trip/api` | PASS; 31/31 unit and 38/38 real PostGIS integration tests, 69 total, 0 skipped. |
+| `npm run test:unit -w @trip/web`                                                                       | PASS; 64/64 tests, including the new Start/Active coarse cases, 0 skipped.      |
+| `POSTGRES_PASSWORD=local-test docker compose build`                                                    | PASS; API, migrate and web images built.                                        |
+| `POSTGRES_PASSWORD=local-test docker compose up -d --wait db migrate api web`                          | PASS; migration completed and db/API/web became healthy.                        |
+| `POSTGRES_PASSWORD=local-test docker compose run --rm e2e npm run test:e2e`                            | PASS on unchanged rerun; 6/6 full-stack browser tests, including T26.           |
 
-## Sensor de discriminação
+**Test count before T26**: 133 (65 API + 63 web + 5 browser).
+**Test count after T26**: 139 (69 API + 64 web + 6 browser).
+**Delta**: +6; no skips.
 
-As mutações foram feitas somente em worktree descartável e removidas depois. A árvore real não recebeu mutações.
+The first browser invocation passed the T26 scenario, then timed out in the pre-existing offline-reconnection scenario while waiting for `0 pontos pendentes`, leaving two serial tests unexecuted. An unchanged full rerun immediately passed all 6/6. This is recorded as a non-blocking flakiness observation because the scoped T26 scenario passed in both runs and the complete required gate passed without code/test changes.
 
-| Mutação | Falha injetada                                                                               | Resultado do teste                                                                                                                                       | Resultado |
-| ------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| M1      | Remover as guardas `!Number.isFinite(accuracyM)` e `accuracyM <= 0`.                         | Na primeira versão o mutante sobreviveu, motivando a correção. Em `81ebc74`, o teste parametrizado falhou para zero e NaN (2 falhas), matando o mutante. | KILLED    |
-| M2      | Elevar o limite de rejeição de `> 50` para `> 5.000`.                                        | O caso `accuracyM=500` não encontrou o alerta e avançou para a viagem ativa; suíte alvo falhou.                                                          | KILLED    |
-| M3      | Remover o tratamento genérico de `LocationError`, enviando `TIMEOUT` ao fallback de conexão. | A asserção esperava `O GPS demorou para responder`, mas recebeu a mensagem de conexão; suíte alvo falhou.                                                | KILLED    |
-| M4      | Trocar as mensagens dos branches `ApiError LOCATION_INVALID` e fallback `TypeError`.         | As asserções de GPS impreciso e conexão falharam simultaneamente com os valores invertidos.                                                              | KILLED    |
+## Discrimination Sensor
 
-**Sensor**: **4/4 mortos, 0 sobreviventes — PASS.**
+| Mutation | Scratch location                                                                      | Expected kill                                                                                                               | Result                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1       | Detached `/tmp/transito-verifier-t26`, `apps/api/src/application/trips/start-trip.ts` | Changed the acceptance boundary from `<= GPS_MAX_ACCURACY_METERS` to `<= 5000`, which attempts to persist the coarse point. | KILLED: targeted real-PostGIS `trip-routes.test.ts` exited 1; coarse test expected `201` and received `500` from the DB accuracy constraint (5 passed, 1 failed). |
 
-## Qualidade
+**Sensor depth**: lightweight, highest-risk persistence boundary.
+**Result**: 1/1 killed. The temporary worktree and mutation were removed; the real tree was untouched.
 
-| Princípio              | Resultado                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------- |
-| Mudança mínima         | PASS — validação local e classificação de erros foram adicionadas diretamente ao fluxo existente. |
-| Mudança cirúrgica      | PASS — apenas `StartTripPage.tsx` e seu teste mudam no diff.                                      |
-| Sem escopo extra       | PASS — nenhuma alteração em captura, persistência, API ou navegação.                              |
-| Payload/conjunções     | PASS — cada teste afirma mensagem e, para accuracy inválida/alta, ausência da chamada à API.      |
-| Integridade dos testes | PASS — assertions foram acrescentadas; nenhum teste foi removido, pulado ou enfraquecido.         |
-| Padrões do projeto     | PASS — mantém `LocationError`, `ApiError`, Testing Library e Vitest existentes.                   |
+## Code Quality
 
-## Rastreabilidade
+| Principle                                              | Result                                                                                                                     |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Minimal implementation and no speculative feature      | PASS — one initial-location schema split, one repository flag and scoped UI filtering/status.                              |
+| Surgical diff and existing patterns                    | PASS — 17 files are implementation/tests/spec metadata directly tied to T26.                                               |
+| Payload/conjunction assertions                         | PASS — status, timestamp, coordinates, accepted points, row count, UI state and queue effects are asserted by value/state. |
+| Per-layer coverage                                     | PASS — shared contract, service/repository through PostGIS, React components and full browser flow.                        |
+| Formatting, strict checks, build and dependency policy | PASS.                                                                                                                      |
 
-| Requisito                      | Estado                                                                                    |
-| ------------------------------ | ----------------------------------------------------------------------------------------- |
-| TRIP-01 AC2                    | Verificado: falha da posição inicial mantém nenhuma viagem ativa e mostra erro acionável. |
-| Limite `GPS_MAX_ACCURACY=50 m` | Verificado: leitura acima do limite é bloqueada antes da API.                             |
-| Accuracy inválida              | Verificado para zero e valor não finito.                                                  |
-| T18 start-trip errors          | Verificado para GPS impreciso, timeout, permissão e rede sem regressão do fluxo normal.   |
+## Requirement Traceability
 
-## Resumo
+| Requirement | Previous            | Current                                     |
+| ----------- | ------------------- | ------------------------------------------- |
+| TRIP-01     | Complete (T19, T26) | Verified for T26                            |
+| TRIP-04     | Complete (T19)      | Verified for T26 waiting/precise transition |
+
+## Summary
 
 **Overall**: **READY — PASS**
 
-- **Spec-anchored**: 6/6 resultados exatos.
-- **Gate**: web 63/63; check/build/audit aprovados.
-- **Sensor**: 4/4 mortos.
-- **Lacunas**: nenhuma funcional ou de cobertura no escopo corrigido.
+T26 satisfies the specified coarse-initial GPS recovery without contaminating accepted route points or weakening invalid-input validation. Precise initial behavior remains unchanged, the frontend transitions correctly from waiting to precise tracking, all proportional gates pass, and the mutation sensor proves the PostGIS test detects an erroneous coarse-point insertion.
 
-O diff `339026a..81ebc74` distingue corretamente leituras iniciais inválidas/imprecisas, rejeição da API, timeout do provider e falha de conexão. Nenhuma lesson foi registrada porque a versão final não contém mutante sobrevivente, AC descoberto, lacuna de precisão, falha de gate ou `SPEC_DEVIATION`.
+No lessons were recorded because this validation is a clean PASS with no surviving mutant, failed AC, spec-precision gap or implementation deviation.

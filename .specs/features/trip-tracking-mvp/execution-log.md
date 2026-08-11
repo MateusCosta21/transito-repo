@@ -6,6 +6,7 @@
 - Decision: a valid coarse initial reading creates the `ACTIVE` trip and anchors its start, but is not inserted into `trip_locations`; route, distance and metrics still use only readings with accuracy up to 50 m.
 - UI behavior: the start page navigates normally; the active page explains that the trip has begun while awaiting precise GPS and filters coarse watch samples before the durable queue.
 - Evidence: shared/API unit 31/31, real PostGIS integration 38/38, web 64/64, strict checks/build/format/audit pass, rebuilt Compose healthy and Playwright 6/6 including a 5,000 m coarse start followed by a 10 m accepted point and successful finish.
+- Independent verification: PASS, 8/8 exact outcomes and 1/1 boundary mutation killed; unchanged Playwright rerun passed 6/6 after one documented transient timeout in the legacy offline scenario.
 
 ## Initial GPS error diagnosis and recovery copy
 

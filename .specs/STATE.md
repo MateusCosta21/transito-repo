@@ -59,10 +59,10 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Validate — T26 coarse initial GPS start
+- **Phase / Task**: Validate — T26 coarse initial GPS start complete
 - **Completed**: T1–T26 implementation, including address-first destination and non-blocking coarse initial GPS
 - **In-progress** (file:line): none
-- **Next step**: independent verification of T26, then user acceptance and production APK packaging
+- **Next step**: user acceptance of T26, then production APK packaging
 - **Blockers**: none
-- **Uncommitted files**: T26 implementation and metadata pending atomic commit
+- **Uncommitted files**: none after the final verification commit
 - **Branch**: `main`
