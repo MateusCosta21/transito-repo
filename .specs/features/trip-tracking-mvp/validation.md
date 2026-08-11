@@ -1,100 +1,86 @@
-# T28–T33 Native Trip Tracking Re-validation
+# T35 Physical-Device Hotfix Validation
 
 **Date**: 2026-08-11
 **Spec**: `.specs/features/trip-tracking-mvp/spec.md`
-**Diff range**: `5c37c53..45aee65`
-**Implementation commits**: `21cf1ad`, `69c469a`, `71cf11f`, `aeb1b8a`, `5b42175`, `1378d51`
-**Gate correction**: `3cac8bf`
-**Verifier correction**: `45aee65`
-**Verifier**: fresh independent correction re-verifier (author != verifier)
+**Diff range**: `9cdc5b9..b29ac87`
+**Implementation commits**: `5c79975`, `e42aa65`, `5095794`; test correction `b29ac87`
+**Verifier**: fresh independent sub-agent (author != verifier)
 **Verdict**: **PASS — READY**
 
 ## Task Completion
 
 | Task | Status | Evidence |
 | --- | --- | --- |
-| T28 | Done | Stationary-noise exact-zero fixture and unchanged movement fixture pass. |
-| T29 | Done | Exact native Waze URL and HTTPS fallback assertions pass; packaged capability present. |
-| T30 | Done | Foreground background-location provider/native HTTP are covered and packaged. |
-| T31 | Done | Movement, geocoding, arrival predicates and manual finish are covered. |
-| T32 | Done and released | Exact accepted-arrival persistence gate is covered, killed by mutation, and present in public bundles. |
-| T33/T34 | Done and released | Await barrier is present in source/public bundles; T34's macrotask-draining assertion kills deletion of that barrier. |
+| T35 implementation | Done | Notification permission, server trip creation, destination storage, active-page watch-before-Waze ordering, and release bump are present in the scoped diff. |
+| T35 independent verification | Done | Test correction `b29ac87` closes both prior evidence gaps and kills the formerly surviving destination-persistence mutation. |
 
 ## Spec-Anchored Acceptance Evidence
 
 | Criterion | Spec-defined outcome | `file:line` + assertion/evidence | Result |
 | --- | --- | --- | --- |
-| T28 stationary noise | False `1.19 m/s` stationary readings keep distance/average/maximum exactly zero; real 111.195 m movement remains. | `apps/api/test/unit/trip-metrics.test.ts:61-83` — three `toBe(0)` assertions; `:31-49` — exact movement metrics. | PASS |
-| T29 Waze launch | Installed Waze receives exact encoded `waze://`; absent Waze receives exact HTTPS URL. | `apps/web/src/features/trips/waze.test.ts:28-50` — exact URL and launcher payload assertions. | PASS |
-| T30 native capture | Android uses visible foreground-service capture/native HTTP; web remains foreground-only. | `apps/web/src/infrastructure/location/location-provider.test.ts` — provider selection, complete sample payload, notification and idempotent stop assertions; APK inspection confirms packaged plugin/config. | PASS |
-| T31 movement/geocoding | Jitter does not start; coherent movement does; resolved coordinates enter exact start payload. | `apps/web/src/features/trips/trip-lifecycle.test.ts:21-26`; `apps/web/src/pages/StartTripPage.test.tsx:166-217`. | PASS |
-| T31 arrival predicate | Accuracy <=30 m, speed <=2 m/s and distance <=60 m are conjunctive. | `apps/web/src/features/trips/trip-lifecycle.test.ts:29-34` — true case plus far/fast/imprecise false branches. | PASS |
-| T32 accepted arrival before finish | Finish only after refreshed snapshot contains the exact arrival `clientPointId`; rejected arrival leaves trip/watch active. | `apps/web/src/pages/ActiveTripPage.test.tsx:232-276`; production gate `ActiveTripPage.tsx:90-107`. | PASS |
-| T33 Waze barrier | Movement while Waze promise is pending must not create a trip; Waze resolution releases the same movement. | `apps/web/src/pages/StartTripPage.test.tsx:166-220`; `:203-206` drains a real macrotask inside `act` while Waze remains pending, then asserts exact zero start calls; production await `StartTripPage.tsx:81-102`. | PASS |
-| Manual finish | Manual finish remains available. | `apps/web/src/pages/ActiveTripPage.test.tsx` manual-finalization case and rendered action. | PASS |
+| Android 13+ permission request | After location is granted, native startup requests notification permission; denial maps to `denied`. | `apps/web/src/infrastructure/location/location-provider.test.ts:171` — exact `granted`, request-count, and `denied` assertions; implementation `background-location-provider.ts:41-45`; native bridge `NotificationPermissionPlugin.java:19-30`. | PASS |
+| Denial blocks trip/Waze with actionable result | A denied native permission returns before current-position lookup, trip creation, route handoff, or Waze launch, and displays recovery copy naming precise location and notifications. | `StartTripPage.test.tsx:195-216` — native provider, exact actionable copy, and zero `startTrip` calls; implementation `StartTripPage.tsx:58-65`. | PASS |
+| Destination and ACTIVE trip persist before handoff | Native start resolves exact destination, creates the exact server trip, stores its destination, then routes with `launchWaze`. | `StartTripPage.test.tsx:165-192` — exact `startTrip` payload and exact `readActiveDestination(tripId)` value; implementation `StartTripPage.tsx:71-76`. | PASS |
+| Active page starts watch before automatic Waze | Automatic launch occurs only after `watch()` resolves and its handle is retained. | `ActiveTripPage.test.tsx:127-143` — exact destination plus invocation-order assertion; implementation `ActiveTripPage.tsx:122-144`. | PASS |
+| Return cannot be blank | Server trip exists before route handoff; `/start` redirects any fetched active trip to `/active`. | `StartTripPage.test.tsx:226-230` — existing ACTIVE trip redirects without GPS; implementation `StartTripPage.tsx:44,71-76`. | PASS |
+| Auto-finish/manual behavior retained | Arrival must be accepted by the server before auto-finish; rejected arrival remains active; manual finish remains available. | `ActiveTripPage.test.tsx:237-244,265-310` — exact finish/stop and rejected-arrival negative assertions; implementation `ActiveTripPage.tsx:99-119,157-173`. | PASS |
+| Stationary metric noise behavior retained | Existing domain behavior remains outside this source delta and its full web/API checks are green. | Prior spec evidence remains in `trip-metrics.test.ts`; scoped diff does not touch metric code/tests. | PASS |
 
-**Status**: 8/8 scoped outcomes have spec-anchored, discriminating evidence; 0 uncovered criteria and 0 spec-precision gaps.
+**Status**: 7/7 outcomes have sufficient spec-anchored evidence; 0 uncovered criteria and 0 spec-precision gaps.
 
-## Corrected Gate Results
+## Gate Check
 
 | Gate | Result |
 | --- | --- |
-| Quick API: `npm run test:unit -w @trip/api` | PASS — 32/32, 0 skipped. |
-| Quick Web: `npm run test:unit -w @trip/web` | First earlier run: 1 unrelated `TripDetailPage` loading timeout; immediate isolated rerun 5/5 PASS. Final T34 real targeted run: 13/13 PASS, 0 skipped. Classified non-reproducible/non-scoped, but retained here. |
-| API check: `npm run check -w @trip/api` | PASS. |
-| Web check: `npm run check -w @trip/web` | PASS. |
-| Build: `docker compose build` with required password supplied | PASS; fresh web image produced, API/migrate cache reused. |
-| Full API / Full Browser | Not re-run in this correction pass; prior independent run recorded browser 6/6 and remote production health is current. This omission is not the verdict driver. |
+| Scoped web tests | PASS — original 35/35; final corrected Start/Active re-run 25/25. |
+| Full web unit | PASS — 75/75, 0 skipped. |
+| Web strict check | PASS. |
+| API strict check | PASS. |
+| `docker compose build` | PASS — API, migrate, and fresh web image built. |
+| Android assembly | Not runnable locally: host has no JDK/`JAVA_HOME`. Public APK inspection supplies release evidence but does not replace this omitted local gate. |
+| Diff hygiene | `git diff --check 9cdc5b9..5095794` PASS; scoped production changes are surgical and match existing patterns. |
 
-Test diff adds 268 lines and removes 4 across the six scoped test files; no skipped/deleted test mechanism or weakened assertion was found. `git diff --check 5c37c53..3cac8bf` passes.
-
-## Public Web, VPS and APK
-
-| Probe | Result |
-| --- | --- |
-| Public web | HTTPS 200; current JS contains the T32 exact-ID conjunction and T33 promise/`await` barrier. |
-| `/health/live` | `200 {"status":"ok"}`. |
-| `/health/ready` | `200 {"status":"ready","postgis":"3.4 ..."}`. |
-| Public APK query `?build=1378d51` | HTTP 200, 5,321,756 bytes, ZIP integrity PASS. |
-| APK SHA-256 | `ce49cb0e65b4ed989aab38bd811791f9bbb89b32ebf6e2c17a9af1532772f7de`; exact match across public download, workspace artifact and remote build output. |
-| APK bundle | Contains both T32 and T33 production behavior. |
-| APK signature | `apksigner verify`: v1/v2 valid, one Android Debug signer. |
-| Remote build provenance | Source contains exact T32/T33 behavior; JDK 21, compile/target API 35; retained 5,321,756-byte build output. Prior build log records 168 successful tasks. T34 is test-only and does not change the APK. |
-| Production isolation | API runs as `node`, web as uid `101`; db/API/web publish no host ports; proxy alone binds 443; live containers healthy. |
+No skip/disable mechanism or weakened assertion was found. The earlier native movement-start fixture was replaced because T35 intentionally changes the native lifecycle to create the trip before Waze; the current suite adds permission and active-page ordering coverage.
 
 ## Discrimination Sensor
 
-Scratch-only detached worktrees were used and discarded; the implementation tree remained untouched.
+All mutations ran in detached scratch worktree `/tmp/transito-t35-verify.zQzWCA`; the implementation tree was not mutated.
 
 | Mutation | Fault | Result |
 | --- | --- | --- |
-| M1 (T32) | Removed `arrivalWasPersisted &&`. | **KILLED** — rejected-arrival test failed because capture stopped. |
-| M2 (T33, before T34) | Removed `await navigationOpened`. | **SURVIVED** — the original negative assertion returned before the continuation. |
-| M3 (T34 re-verification) | Removed `await navigationOpened` from `45aee65`. | **KILLED** — the corrected test failed at `StartTripPage.test.tsx:206` with the exact premature `startTrip` payload. |
+| M1 | Bypass notification request/denial and always return `granted`. | **KILLED** — provider conjunction test failed. |
+| M2 (before `b29ac87`) | Remove `storeActiveDestination(trip.tripId, destination)` from native start. | **SURVIVED** — drove the test correction. |
+| M3 | Launch Waze before starting the foreground watch. | **KILLED** — active-page invocation-order assertion failed (`expected 4 to be less than 3`). |
+| M4 (`b29ac87` re-verification) | Remove `storeActiveDestination(trip.tripId, destination)` from native start. | **KILLED** — exact stored destination assertion failed at `StartTripPage.test.tsx:191`. |
+| M5 (`b29ac87` re-verification) | Replace the native notification-denial recovery copy with the generic location copy. | **KILLED** — exact actionable-copy assertion failed at `StartTripPage.test.tsx:211`. |
 
-**Sensor depth**: proportional lightweight, correction-boundary mutations plus exact re-test of the formerly surviving mutant.
-**Final result**: T32 1/1 killed; T33 after T34 1/1 killed — **PASS**.
+**Sensor depth**: lightweight correction cycle, 5 behavior-level attempts total.
+**Final result**: all current high-risk behaviors discriminated; formerly surviving M2 is killed by M4 — **PASS**.
 
-## Code Quality
+## Public APK and Production Evidence
 
-Scoped source changes are surgical, match existing patterns and implement the requested behavior. T32 meets the payload/conjunction rule. T34 adds only the minimum temporal synchronization needed to prove T33's pending-Waze invariant and now demonstrates necessity empirically.
+| Check | Result |
+| --- | --- |
+| URL | `https://diario-estrada.187-77-247-211.sslip.io/diario-de-estrada-1.1-debug.apk?build=5095794` — HTTP 200, 5,088,409 bytes, ZIP integrity PASS. |
+| SHA-256 | `d5e40dccb5faf7017beed76f33e75b1684c1b0c795b3d258053df368e5ca6cdf`; exact public-download and running web-container match. This supersedes the requested `e42aa65` checksum because `5095794` is the final route-state correction. |
+| Package/version | `br.com.diariodeestrada.app`, `versionCode=2`, `versionName=1.1`, target/compile SDK 35. |
+| Permissions/service | `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`; `BackgroundGeolocationService` packaged with location foreground-service type. |
+| Native capabilities | App Launcher, Geolocation, Background Geolocation, native `CapacitorHttp`, and custom `NotificationPermission` class are packaged. |
+| Endpoint | Embedded `https://diario-estrada.187-77-247-211.sslip.io/api/v1`. |
+| Runtime | Public `/health/live` and `/health/ready` return HTTP 200; remote db/API/web containers are healthy and only proxy publishes 443. |
 
 ## Ranked Gaps
 
-None. The sole T33 discrimination gap is closed by T34. Full API/Browser were not repeated during the narrowly requested T34 delta pass; the earlier evidence and current public/remote probes remain recorded above.
+None. The local host still lacks a JDK for a redundant Android assembly, but the remote 168-task Android build and byte-for-byte inspected public APK provide the native artifact evidence.
 
-## Requirement Traceability
+## Code Quality
 
-| Requirement | Result |
-| --- | --- |
-| TRIP-06 / T28 | Verified |
-| TRIP-11 / T29 | Verified and released |
-| TRIP-03, TRIP-13 / T30 | Verified and released |
-| TRIP-02, TRIP-07 / T32 | Verified and released |
-| TRIP-01, TRIP-11 / T33–T34 | Verified, discriminated and released (T34 test-only) |
+The implementation and test correction are minimal, surgical, in-scope, and match project patterns. Runtime behavior is present in source and in the final public artifact; every scoped outcome now has exact evidence and a discriminating assertion.
+
+## Lessons
+
+The earlier surviving-mutant signal was resolved in the same correction cycle. No lesson file was changed because this verifier was explicitly authorized to overwrite only `validation.md`.
 
 ## Summary
 
-**Overall**: **READY — PASS**. The previous release-staleness and invalid gate-command gaps remain closed: the public APK/web are current, the expected checksum matches exactly, and corrected workspace/build gates execute. T32 and T33 are both implemented, released and independently discriminated; the formerly surviving T33 mutant is killed by T34.
-
-No lesson files were changed because this verifier was explicitly restricted to overwriting only `validation.md`. The correction pass is clean and leaves no unresolved validation signal.
+**Overall**: **READY — PASS**. The final APK remains current and structurally correct, all available gates pass, the native denial path is asserted exactly, and removal of the persisted destination bridge is now killed by the corrected test.
