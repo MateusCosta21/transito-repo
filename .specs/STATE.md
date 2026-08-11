@@ -68,10 +68,10 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Execute — T27 isolated HTTPS VPS deploy
-- **Completed**: T1–T26 implementation, including address-first destination and non-blocking coarse initial GPS
-- **In-progress** (file:line): production Compose/Caddy configuration and remote deployment
-- **Next step**: validate production config, deploy to VPS and run public smoke checks
+- **Phase / Task**: Execute — T27 complete; APK packaging is next
+- **Completed**: T1–T27, including an isolated live HTTPS deployment at `diario-estrada.187-77-247-211.sslip.io`
+- **In-progress** (file:line): none
+- **Next step**: build the Android APK with the production API endpoint, install it on a physical device and validate foreground GPS
 - **Blockers**: none
-- **Uncommitted files**: T27 production configuration and metadata
+- **Uncommitted files**: none before this handoff update
 - **Branch**: `main`

@@ -5,6 +5,9 @@
 - Discovery: Ubuntu 24.04 VPS with 1 vCPU, 4 GB RAM and 43 GB free already runs the unrelated `petfind` Compose stack on port 80; its containers and files remain untouched.
 - Design: a separate Compose project publishes only Caddy on 443 TCP/UDP; PostGIS, API and web have no host ports. The temporary staging hostname resolves directly to the VPS and Caddy uses automatic HTTPS through TLS-ALPN, so the legacy port-80 service can coexist.
 - Local configuration gate: Compose interpolation passed; inspection proved zero published ports for database/API/web and only 443 for the proxy; the pinned Caddy 2.11.4 image validated the Caddyfile successfully.
+- Deployment: the tracked tree was installed at `/opt/diario-de-estrada`; the database password was generated on the VPS and retained only in `.env.production` with mode 600. Migrations completed and repeated with exit 0; database, API and web became healthy.
+- Public evidence: the trusted HTTPS staging endpoint returned `200` for the web shell, `200 {"status":"ok"}` for `/health/live`, `200` with PostGIS 3.4 ready for `/health/ready`, and `204` for the empty active-trip endpoint. TLS verification returned zero errors.
+- Isolation evidence: container inspection showed no host binding for production database, API or web and only 443 TCP/UDP for Caddy. All five legacy `petfind` containers remained running, its PostgreSQL remained healthy and its existing port-80 response remained reachable.
 
 ## T26 — Start while waiting for precise GPS
 

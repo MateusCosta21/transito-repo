@@ -454,7 +454,7 @@ T22 → T23 → T24 → T25
 
 ### T27: Deploy an isolated HTTPS VPS stack
 
-**Status**: In progress
+**Status**: Complete (`build(deploy): add isolated HTTPS VPS stack`, `fix(deploy): expose API health through TLS proxy`)
 
 **What**: Add and deploy a production Compose topology with internal PostGIS/API/web, one-shot migrations and a Caddy TLS endpoint that coexists with the VPS legacy port-80 stack.
 **Where**: `docker-compose.production.yml`, `infra/proxy/Caddyfile`, VPS `/opt/diario-de-estrada`, operator documentation
