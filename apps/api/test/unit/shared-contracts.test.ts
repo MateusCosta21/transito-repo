@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GPS_MAX_ACCURACY_METERS,
   LOCATION_BATCH_LIMIT,
+  destinationSchema,
   locationSampleSchema,
   paginationQuerySchema,
   recordLocationsRequestSchema,
@@ -41,6 +42,23 @@ describe('locationSampleSchema', () => {
     expect(locationSampleSchema.safeParse({ ...validLocation, synthetic: true }).success).toBe(
       false,
     );
+  });
+});
+
+describe('destinationSchema', () => {
+  it('accepts a user-facing place or address without coordinates', () => {
+    expect(destinationSchema.parse({ label: 'Praia do Futuro, Fortaleza - CE' })).toEqual({
+      label: 'Praia do Futuro, Fortaleza - CE',
+    });
+  });
+
+  it('keeps coordinate destinations compatible and rejects incomplete destinations', () => {
+    expect(destinationSchema.parse({ label: 'Praia', latitude: -3.71, longitude: -38.49 })).toEqual(
+      { label: 'Praia', latitude: -3.71, longitude: -38.49 },
+    );
+    expect(destinationSchema.safeParse({}).success).toBe(false);
+    expect(destinationSchema.safeParse({ label: '   ' }).success).toBe(false);
+    expect(destinationSchema.safeParse({ latitude: -3.71 }).success).toBe(false);
   });
 });
 

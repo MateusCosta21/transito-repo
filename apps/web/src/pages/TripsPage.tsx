@@ -48,7 +48,7 @@ export function TripsPage({ api = tripApi }: { api?: TripApi }) {
           {trips.map((trip, index) => {
             const destination =
               trip.destination?.label ??
-              (trip.destination
+              (trip.destination?.latitude !== undefined && trip.destination.longitude !== undefined
                 ? `${trip.destination.latitude.toFixed(4)}, ${trip.destination.longitude.toFixed(4)}`
                 : 'Destino sem rótulo');
             return (

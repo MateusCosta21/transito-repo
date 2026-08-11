@@ -110,19 +110,21 @@ PostGIS é justificado por volume de pontos, índices espaciais e cálculos geod
 
 ### `trips`
 
-| Column                              | Type                            | Notes                       |
-| ----------------------------------- | ------------------------------- | --------------------------- |
-| `id`                                | uuid PK                         | —                           |
-| `user_id`                           | uuid FK                         | índice por histórico        |
-| `status`                            | enum/text check                 | `ACTIVE`, `FINISHED`        |
-| `origin_label`, `destination_label` | varchar(160), nullable          | texto informado/fallback    |
-| `destination`                       | geography(Point,4326), nullable | deep link do Waze           |
-| `started_at`, `finished_at`         | timestamptz                     | UTC                         |
-| `start_location`, `end_location`    | geography(Point,4326)           | end nullable durante viagem |
-| métricas                            | bigint/integer/numeric          | metros, milissegundos, m/s  |
-| `created_at`, `updated_at`          | timestamptz                     | auditoria                   |
+| Column                              | Type                            | Notes                         |
+| ----------------------------------- | ------------------------------- | ----------------------------- |
+| `id`                                | uuid PK                         | —                             |
+| `user_id`                           | uuid FK                         | índice por histórico          |
+| `status`                            | enum/text check                 | `ACTIVE`, `FINISHED`          |
+| `origin_label`, `destination_label` | varchar(160), nullable          | texto informado/fallback      |
+| `destination`                       | geography(Point,4326), nullable | coordenadas opcionais/legadas |
+| `started_at`, `finished_at`         | timestamptz                     | UTC                           |
+| `start_location`, `end_location`    | geography(Point,4326)           | end nullable durante viagem   |
+| métricas                            | bigint/integer/numeric          | metros, milissegundos, m/s    |
+| `created_at`, `updated_at`          | timestamptz                     | auditoria                     |
 
 Um índice parcial único em `(user_id) WHERE status = 'ACTIVE'` garante uma viagem ativa por usuário. Histórico usa `(user_id, started_at DESC)`.
+
+O fluxo principal recebe `destination_label` como nome de lugar ou endereço e usa o parâmetro textual `q` do Waze. `destination` permanece opcional para compatibilidade com registros que já possuam coordenadas; o usuário nunca precisa digitá-las.
 
 ### `trip_locations`
 

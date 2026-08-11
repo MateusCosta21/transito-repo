@@ -67,11 +67,9 @@ function setup(
 }
 
 function fillDestination() {
-  fireEvent.change(screen.getByLabelText('Nome do destino'), {
-    target: { value: 'Praia do Futuro' },
+  fireEvent.change(screen.getByLabelText('Para onde você vai?'), {
+    target: { value: '  Praia do Futuro, Fortaleza - CE  ' },
   });
-  fireEvent.change(screen.getByLabelText('Latitude do destino'), { target: { value: '-3.719' } });
-  fireEvent.change(screen.getByLabelText('Longitude do destino'), { target: { value: '-38.468' } });
 }
 
 describe('StartTripPage', () => {
@@ -84,9 +82,11 @@ describe('StartTripPage', () => {
       startTrip.mock.invocationCallOrder[0]!,
     );
     expect(startTrip).toHaveBeenCalledWith({
-      destination: { label: 'Praia do Futuro', latitude: -3.719, longitude: -38.468 },
+      destination: { label: 'Praia do Futuro, Fortaleza - CE' },
       firstLocation: point,
     });
+    expect(screen.queryByLabelText(/Latitude do destino/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Longitude do destino/i)).not.toBeInTheDocument();
   });
 
   it('shows progress while GPS is being obtained', async () => {
@@ -134,14 +134,14 @@ describe('StartTripPage', () => {
     await waitFor(() => expect(getCurrentPosition).not.toHaveBeenCalled());
   });
 
-  it('rejects destination coordinates outside geographic bounds', async () => {
+  it('shows a single address field instead of technical destination coordinates', async () => {
     const { startTrip } = setup();
-    fillDestination();
-    fireEvent.change(screen.getByLabelText('Latitude do destino'), { target: { value: '91' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Latitude precisa estar entre -90 e 90',
+    expect(screen.getByLabelText('Para onde você vai?')).toHaveAttribute(
+      'placeholder',
+      'Praia do Futuro, Fortaleza - CE',
     );
-    expect(startTrip).not.toHaveBeenCalled();
+    expect(screen.queryByText(/latitude|longitude/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
+    await waitFor(() => expect(startTrip).not.toHaveBeenCalled());
   });
 });

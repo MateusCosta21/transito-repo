@@ -1,5 +1,12 @@
 # Execution Log
 
+## Destination address UX correction
+
+- User feedback: manual latitude/longitude is not a viable destination input for drivers.
+- Decision: one required “Para onde você vai?” field stores a trimmed place/address label; official Waze `q` resolves it, while `ll` remains a coordinate-only compatibility fallback.
+- Contract/persistence: destination label or a complete coordinate pair is valid; PostgreSQL retains label-only destinations with a null geography and maps them back through history/detail.
+- Evidence: web 58/58; API 28/28 unit plus 37/37 PostGIS integration; strict checks/build/Prettier pass; rebuilt Compose Playwright 5/5 asserts the exact address payload and Waze URL with no destination coordinate controls.
+
 ## Verification correction — TRIP-04, TRIP-14 and formatting
 
 - Trigger: independent validation reported missing conjunctive assertions for active-trip metrics, an incorrect hard-coded structured rejection reason, and a failing repository Prettier gate.

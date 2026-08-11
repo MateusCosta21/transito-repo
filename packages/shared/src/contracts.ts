@@ -37,9 +37,27 @@ export const trackingOptionsSchema = z
   })
   .strict();
 
-export const destinationSchema = coordinatesSchema
-  .extend({ label: z.string().trim().min(1).max(160).optional() })
-  .strict();
+export const destinationSchema = z
+  .object({
+    label: z.string().trim().min(1).max(160).optional(),
+    latitude: z.number().finite().min(-90).max(90).optional(),
+    longitude: z.number().finite().min(-180).max(180).optional(),
+  })
+  .strict()
+  .superRefine((destination, context) => {
+    const hasLabel = destination.label !== undefined;
+    const hasLatitude = destination.latitude !== undefined;
+    const hasLongitude = destination.longitude !== undefined;
+    if (!hasLabel && !hasLatitude && !hasLongitude) {
+      context.addIssue({ code: 'custom', message: 'Informe um destino.' });
+    }
+    if (hasLatitude !== hasLongitude) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Latitude e longitude do destino devem ser informadas juntas.',
+      });
+    }
+  });
 
 export const startTripRequestSchema = z
   .object({
@@ -163,6 +181,7 @@ export const errorResponseSchema = z
   .strict();
 
 export type Coordinates = z.infer<typeof coordinatesSchema>;
+export type Destination = z.infer<typeof destinationSchema>;
 export type LocationSample = z.infer<typeof locationSampleSchema>;
 export type TrackingOptions = z.infer<typeof trackingOptionsSchema>;
 export type StartTripRequest = z.infer<typeof startTripRequestSchema>;

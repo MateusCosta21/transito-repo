@@ -75,6 +75,35 @@ suite('trip start and active routes', () => {
     ).toBe(1);
   });
 
+  it('persists a user-facing destination address without requiring destination coordinates', async () => {
+    const destination = { label: 'Praia do Futuro, Fortaleza - CE' };
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/trips',
+      payload: { destination, firstLocation },
+    });
+
+    expect(response.statusCode).toBe(201);
+    const persisted = (
+      await pool.query<{
+        destination_label: string;
+        destination_is_null: boolean;
+      }>(
+        'SELECT destination_label, destination IS NULL AS destination_is_null FROM trips WHERE id=$1',
+        [response.json<{ tripId: string }>().tripId],
+      )
+    ).rows[0];
+    expect(persisted).toEqual({
+      destination_label: destination.label,
+      destination_is_null: true,
+    });
+    expect((await app.inject({ method: 'GET', url: '/api/v1/trips/active' })).json()).toMatchObject(
+      {
+        tripId: response.json<{ tripId: string }>().tripId,
+      },
+    );
+  });
+
   it('returns a stable conflict for a second active trip', async () => {
     const payload = { firstLocation };
     expect((await app.inject({ method: 'POST', url: '/api/v1/trips', payload })).statusCode).toBe(

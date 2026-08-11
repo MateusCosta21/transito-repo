@@ -23,6 +23,7 @@ Entrega uma fatia vertical utilizável: iniciar viagem, capturar GPS real em for
 - Mobile-first, aparência de aplicativo de viagem, não de dashboard administrativo.
 - Navegação inferior para Home, Viagens e Configurações; viagem ativa recebe prioridade visual e rota própria.
 - Mapa sempre representa pontos persistidos/aceitos; nunca interpola uma rota rodoviária inexistente.
+- Destino é informado como nome de lugar ou endereço; latitude/longitude não aparecem no formulário. O Waze resolve a busca textual ao abrir a navegação.
 - Tema escuro preparado por tokens CSS e preferência persistida.
 
 ### Dados e confiabilidade
@@ -47,7 +48,7 @@ Entrega uma fatia vertical utilizável: iniciar viagem, capturar GPS real em for
 
 ### Declined / Undiscussed Gray Areas → Assumptions
 
-- Autenticação completa, offline prolongado, retenção/exclusão e geocodificação foram registrados como defaults explícitos em `spec.md`, não inferidos silenciosamente.
+- Autenticação completa, offline prolongado e retenção/exclusão foram registrados como defaults explícitos em `spec.md`, não inferidos silenciosamente. Geocodificação interna continua fora do escopo porque o Waze recebe a busca textual diretamente.
 
 ## Architecture Approaches for Approval
 

@@ -119,8 +119,9 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 
 **Acceptance Criteria**:
 
-1. WHEN existe destino com coordenadas THEN “Abrir no Waze” SHALL abrir `https://waze.com/ul` com `ll`, `navigate=yes` e `utm_source`, usando valores URL-encoded.
+1. WHEN o usuário informa nome de lugar ou endereço THEN o sistema SHALL persistir esse rótulo sem exigir latitude/longitude manual e “Abrir no Waze” SHALL abrir `https://waze.com/ul` com `q`, `navigate=yes` e `utm_source`, usando valores URL-encoded.
 2. WHEN o Waze é aberto THEN a viagem SHALL permanecer `ACTIVE` e nenhuma métrica SHALL depender do Waze.
+3. WHEN um destino legado possui somente coordenadas THEN o deep link SHALL continuar usando `ll` como fallback compatível.
 
 **Independent Test**: verificar a URL produzida e consultar que a viagem continua ativa.
 

@@ -38,13 +38,22 @@
 - **Date**: 2026-08-10
 - **Status**: active
 
+### AD-005
+
+- **Decision**: receber destino como nome de lugar/endereço e delegar sua resolução ao parâmetro textual `q` do Waze; coordenadas de destino são opcionais e apenas compatibilidade.
+- **Reason**: motoristas não devem pesquisar nem digitar latitude/longitude, e o deep link oficial já aceita busca textual sem chave de API.
+- **Trade-off**: o Waze navega para a primeira correspondência; endereços ambíguos devem incluir cidade/UF e não há autocomplete interno no MVP.
+- **Scope**: contrato de destino, início de viagem, histórico e navegação externa.
+- **Date**: 2026-08-10
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Validate — independent verification complete
+- **Phase / Task**: Execute — destination address UX correction
 - **Completed**: T1–T25 implementation, full-stack mobile acceptance coverage, Android foreground scaffold and operator documentation
 - **In-progress** (file:line): none
-- **Next step**: interactive user acceptance test on the running mobile web application
+- **Next step**: independent verification of destination address UX
 - **Blockers**: none
 - **Uncommitted files**: none after the final verification commit
 - **Branch**: `main`

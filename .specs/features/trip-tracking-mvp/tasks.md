@@ -327,7 +327,7 @@ T22 → T23 → T24 → T25
 **Reuses**: app shell/design primitives
 **Requirement**: TRIP-01, TRIP-10, TRIP-11
 **Tools**: local filesystem; skills `tlc-spec-driven`, `frontend-design`
-**Done when**: start CTA obtains real initial sample before API call; denial creates no trip; destination coordinates are validated; active trip redirects clearly.
+**Done when**: start CTA obtains real initial sample before API call; denial creates no trip; the user informs a destination name/address without manual coordinates; active trip redirects clearly.
 **Tests**: component tests for happy/loading/denied/network/active states with exact payload assertions
 **Gate**: Quick Web
 **Commit**: `feat(web): add home and trip start flow`

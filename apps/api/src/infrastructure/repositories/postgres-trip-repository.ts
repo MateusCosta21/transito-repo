@@ -68,13 +68,18 @@ function metrics(row: TripRow): TripMetrics {
 }
 
 function mapTrip(row: TripRow): TripRecord {
+  const hasCoordinates = row.destination_latitude !== null && row.destination_longitude !== null;
   const destination =
-    row.destination_latitude === null || row.destination_longitude === null
+    row.destination_label === null && !hasCoordinates
       ? null
       : {
-          latitude: Number(row.destination_latitude),
-          longitude: Number(row.destination_longitude),
           ...(row.destination_label ? { label: row.destination_label } : {}),
+          ...(hasCoordinates
+            ? {
+                latitude: Number(row.destination_latitude),
+                longitude: Number(row.destination_longitude),
+              }
+            : {}),
         };
   return {
     tripId: row.trip_id,

@@ -68,7 +68,7 @@ React mobile ← snapshot aceito ← Fastify → regras puras de métricas/parad
 - `tests/browser`: aceitação mobile Playwright contra Nginx, API e banco reais.
 - `.specs/features/trip-tracking-mvp`: requisitos, decisões, desenho, tarefas e evidências.
 
-O destino informado não gera uma rota. Ele é guardado para o deep link do Waze; a polilinha, as métricas e o resumo usam somente pontos aceitos pela API. O MVP usa um usuário de demonstração fixo e não representa autenticação real.
+O destino é informado como nome de lugar ou endereço, sem latitude/longitude manual, e guardado para a busca textual do Waze. Ele não gera uma rota dentro do app; a polilinha, as métricas e o resumo usam somente pontos aceitos pela API. O MVP usa um usuário de demonstração fixo e não representa autenticação real.
 
 ### Regras de GPS e métricas
 

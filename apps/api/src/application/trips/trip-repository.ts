@@ -1,4 +1,4 @@
-import type { Coordinates, LocationSample, TripMetrics } from '@trip/shared';
+import type { Coordinates, Destination, LocationSample, TripMetrics } from '@trip/shared';
 
 import type { DetectedStop } from '../../domain/trips/stop-detector.js';
 import type { GeneratedTripSummary } from './trip-summary-generator.js';
@@ -10,7 +10,7 @@ export interface CreateTripInput {
   startedAt: string;
   firstLocation: LocationSample;
   originLabel?: string;
-  destination?: Coordinates & { label?: string | undefined };
+  destination?: Destination;
 }
 
 export interface TripRecord {
@@ -18,7 +18,7 @@ export interface TripRecord {
   userId: string;
   status: 'ACTIVE' | 'FINISHED';
   originLabel: string | null;
-  destination: (Coordinates & { label?: string | undefined }) | null;
+  destination: Destination | null;
   startedAt: string;
   finishedAt: string | null;
   metrics: TripMetrics;

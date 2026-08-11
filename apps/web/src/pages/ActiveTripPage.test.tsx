@@ -190,13 +190,13 @@ describe('ActiveTripPage', () => {
   });
 
   it('opens Waze while the trip remains active and untouched', async () => {
-    storeActiveDestination(base.tripId, { latitude: -3.719, longitude: -38.468 });
+    storeActiveDestination(base.tripId, { label: 'Praia do Futuro, Fortaleza - CE' });
     const opener = vi.spyOn(window, 'open').mockImplementation(() => null);
     const { finishTrip } = setup();
     await screen.findByText('1,25 km');
     fireEvent.click(screen.getByRole('button', { name: 'Abrir destino no Waze' }));
     expect(opener).toHaveBeenCalledWith(
-      'https://waze.com/ul?ll=-3.719%2C-38.468&navigate=yes&utm_source=diario_de_estrada',
+      'https://waze.com/ul?q=Praia+do+Futuro%2C+Fortaleza+-+CE&navigate=yes&utm_source=diario_de_estrada',
       '_blank',
       'noopener,noreferrer',
     );

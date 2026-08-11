@@ -1,4 +1,4 @@
-import type { TripDetail, TripMetrics } from '@trip/shared';
+import type { Destination, TripDetail, TripMetrics } from '@trip/shared';
 
 import { toTripDetail } from './finish-trip.js';
 import { TripOperationError } from './start-trip.js';
@@ -7,7 +7,7 @@ import { DEMO_USER_ID, type TripRepository } from './trip-repository.js';
 export interface TripHistoryItem {
   tripId: string;
   originLabel: string | null;
-  destination: { latitude: number; longitude: number; label?: string | undefined } | null;
+  destination: Destination | null;
   startedAt: string;
   finishedAt: string;
   metrics: TripMetrics;

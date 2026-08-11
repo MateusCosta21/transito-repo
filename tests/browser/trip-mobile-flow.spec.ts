@@ -36,9 +36,7 @@ async function startFromUi(page: Page) {
       }),
   );
   expect(browserLocation).toEqual({ latitude: initial.latitude, longitude: initial.longitude });
-  await page.getByLabel('Nome do destino').fill('Praia do Futuro');
-  await page.getByLabel('Latitude do destino').fill('-3.719');
-  await page.getByLabel('Longitude do destino').fill('-38.468');
+  await page.getByLabel('Para onde você vai?').fill('Praia do Futuro, Fortaleza - CE');
   const responsePromise = page.waitForResponse(
     (response) =>
       response.url().endsWith('/api/v1/trips') && response.request().method() === 'POST',
@@ -47,13 +45,11 @@ async function startFromUi(page: Page) {
   const response = await responsePromise;
   expect(response.status()).toBe(201);
   const requestBody = response.request().postDataJSON() as {
-    destination: { label: string; latitude: number; longitude: number };
+    destination: { label: string };
     firstLocation: { latitude: number; longitude: number; accuracyM: number };
   };
   expect(requestBody.destination).toEqual({
-    label: 'Praia do Futuro',
-    latitude: -3.719,
-    longitude: -38.468,
+    label: 'Praia do Futuro, Fortaleza - CE',
   });
   expect(requestBody.firstLocation.latitude).toBe(initial.latitude);
   expect(requestBody.firstLocation.longitude).toBe(initial.longitude);
@@ -112,9 +108,7 @@ test.describe.serial('mobile trip journal', () => {
   }) => {
     await context.clearPermissions();
     await page.goto('/start');
-    await page.getByLabel('Nome do destino').fill('Aquiraz');
-    await page.getByLabel('Latitude do destino').fill('-3.9');
-    await page.getByLabel('Longitude do destino').fill('-38.39');
+    await page.getByLabel('Para onde você vai?').fill('Aquiraz, CE');
     await page.getByRole('button', { name: 'Começar registro' }).click();
     await expect(page.getByRole('alert')).toContainText('Libere o acesso à localização');
     expect((await request.get('/api/v1/trips/active')).status()).toBe(204);
@@ -160,7 +154,9 @@ test.describe.serial('mobile trip journal', () => {
     const popup = await popupPromise;
     await expect
       .poll(() => requestedWazeUrl)
-      .toBe('https://waze.com/ul?ll=-3.719%2C-38.468&navigate=yes&utm_source=diario_de_estrada');
+      .toBe(
+        'https://waze.com/ul?q=Praia+do+Futuro%2C+Fortaleza+-+CE&navigate=yes&utm_source=diario_de_estrada',
+      );
     await popup.close();
     const active = (await (await request.get('/api/v1/trips/active')).json()) as {
       tripId: string;
