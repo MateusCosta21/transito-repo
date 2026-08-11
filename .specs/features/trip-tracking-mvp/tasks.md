@@ -424,6 +424,8 @@ T22 → T23 → T24 → T25
 
 ### T25: Document operation and architecture
 
+**Status**: Complete (`docs(project): document trip MVP operation`)
+
 **What**: Complete README with prerequisites, verified ports/reasons, env, Compose, migrations, tests, API, architecture, GPS/stop formulas, security and Android-background roadmap.
 **Where**: `README.md`
 **Depends on**: T24

@@ -1,5 +1,16 @@
 # Execution Log
 
+## T25 — Document operation and architecture
+
+- Assumptions: Docker Compose v2 is the only prerequisite for operating the web MVP; Node/npm and Android Studio/JDK are optional development/native tools; `.env` is local and never committed; background Android tracking remains future work.
+- Files: root `README.md`, task/spec/STATE metadata and this log.
+- Success: a clean operator can configure, start and verify db/migrations/API/web on ports 5432/3000/4310 using documented Docker commands, and can find exact test, API, architecture, formulas, security, limitations and Android-roadmap guidance.
+- Gate: Build (`docker compose build`, strict API/web checks and documentation command verification) plus zero-vulnerability audit.
+- Gate result: all Compose images built with 0 dependency vulnerabilities; API and web strict checks passed; repeated migration exited successfully; documented live/readiness/web health curls returned `ok`, PostGIS 3.4 `ready` and `healthy`; README Prettier check and `git diff --check` passed; `npm audit --json` reports 0 vulnerabilities.
+- Sufficiency evidence: Docker-only clean start, health verification and safe shutdown/data reset are documented at `README.md:5-38`; exact ports/env rationale at `:40-50`; component/data architecture at `:52-71`; GPS, Haversine, duration, stop and speed formulas at `:73-84`; complete API surface at `:86-99`; isolated PostGIS and browser test commands at `:101-132`; no-secret/runtime security boundaries at `:134-142`; Capacitor operation and concrete background roadmap at `:144-158`; limitations at `:160-166`.
+- Necessity evidence: every section maps directly to T25 done-when and TRIP-12/13/14; destructive volume removal is explicitly labeled, native prerequisites are separated from Docker-only web operation, and no unverified deployment or background capability is claimed.
+- Adequacy verdict: sufficient and operationally verified; a clean operator needs only `.env` plus Docker Compose for the web stack, while optional local/native tooling and future Android background work are clearly bounded.
+
 ## T24 — Add browser acceptance tests
 
 - Assumptions: Playwright shares the web service network namespace and uses the browser-trusted `http://localhost:8080` origin; each test defensively finalizes an inherited active demo trip; browser GPS is controlled through Chromium geolocation and real requests traverse Nginx, Fastify and PostGIS.

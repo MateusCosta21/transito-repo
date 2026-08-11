@@ -37,10 +37,10 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Execute / Phase 1 — before T1
-- **Completed**: environment discovery, spec, context, architecture design, test matrix and 25-task breakdown
+- **Phase / Task**: Execute / Phase 4 — T25 complete
+- **Completed**: T1–T25 implementation, full-stack mobile acceptance coverage, Android foreground scaffold and operator documentation
 - **In-progress** (file:line): none
-- **Next step**: dispatch Phase 1 worker for T1–T7
+- **Next step**: independent verifier runs the final spec, coverage and build audit
 - **Blockers**: none
-- **Uncommitted files**: `.specs/**`
+- **Uncommitted files**: none after the T25 atomic commit
 - **Branch**: `main`

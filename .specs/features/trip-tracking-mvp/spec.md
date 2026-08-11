@@ -6,11 +6,11 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 
 ## Goals
 
-- [ ] Registrar uma viagem ponta a ponta sem inventar pontos ou métricas.
-- [ ] Exibir viagem em andamento, mapa, resumo, timeline e histórico em uma interface mobile-first.
-- [ ] Separar captura de localização, regras de domínio, persistência e apresentação.
-- [ ] Executar frontend, API e PostGIS por Docker Compose com configuração segura e healthchecks.
-- [ ] Cobrir por testes as regras de distância, duração, movimento, parada e finalização.
+- [x] Registrar uma viagem ponta a ponta sem inventar pontos ou métricas.
+- [x] Exibir viagem em andamento, mapa, resumo, timeline e histórico em uma interface mobile-first.
+- [x] Separar captura de localização, regras de domínio, persistência e apresentação.
+- [x] Executar frontend, API e PostGIS por Docker Compose com configuração segura e healthchecks.
+- [x] Cobrir por testes as regras de distância, duração, movimento, parada e finalização.
 
 ## Out of Scope
 
@@ -179,7 +179,7 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 | Requirement ID | Story | Status |
 | --- | --- | --- |
 | TRIP-01 | Iniciar e registrar viagem | Complete (T19) |
-| TRIP-02 | Validar e tornar ingestão idempotente | In Progress (T11) |
+| TRIP-02 | Validar e tornar ingestão idempotente | Complete (T13, T24) |
 | TRIP-03 | Fila de sincronização local | Complete (T19) |
 | TRIP-04 | Tela de viagem ativa e mapa | Complete (T19) |
 | TRIP-05 | Detectar paradas | Complete (T14) |
@@ -189,17 +189,17 @@ Construir a fundação mobile-first de um aplicativo que registra uma viagem exc
 | TRIP-09 | Exibir detalhe e timeline | Complete (T21) |
 | TRIP-10 | Histórico | Complete (T20) |
 | TRIP-11 | Deep link do Waze | Complete (T22) |
-| TRIP-12 | Docker/PostGIS/healthchecks | Pending |
-| TRIP-13 | Abstração web/Capacitor/background | Pending |
-| TRIP-14 | Validação, erros e logs | Pending |
+| TRIP-12 | Docker/PostGIS/healthchecks | Complete (T4, T5, T24, T25) |
+| TRIP-13 | Abstração web/Capacitor/background | Complete (T7, T23, T25) |
+| TRIP-14 | Validação, erros e logs | Complete (T2, T5, T13, T25) |
 | TRIP-15 | Configurações e tema | Complete (T22) |
 
-**Coverage:** 15 requisitos, 0 mapeados a tarefas, 15 pendentes.
+**Coverage:** 15 requisitos implementados e cobertos pelas tarefas T1–T25; 0 pendentes.
 
 ## Success Criteria
 
-- [ ] Um fluxo real start → pontos → finish → histórico é demonstrável em viewport mobile.
-- [ ] As métricas das fixtures são determinísticas e todos os testes críticos passam.
-- [ ] Reenvios não duplicam pontos, paradas ou resumo.
-- [ ] Nenhuma rota, métrica ou texto é inventado por IA.
-- [ ] Todo o ambiente de desenvolvimento sobe via Docker nas portas documentadas.
+- [x] Um fluxo real start → pontos → finish → histórico é demonstrável em viewport mobile.
+- [x] As métricas das fixtures são determinísticas e todos os testes críticos passam.
+- [x] Reenvios não duplicam pontos, paradas ou resumo.
+- [x] Nenhuma rota, métrica ou texto é inventado por IA.
+- [x] Todo o ambiente de desenvolvimento sobe via Docker nas portas documentadas.
