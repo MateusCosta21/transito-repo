@@ -13,6 +13,7 @@ import type {
 import { ActiveTripPage } from './ActiveTripPage.js';
 import { storeActiveDestination } from '../features/trips/waze.js';
 import type { openWaze } from '../features/trips/waze.js';
+import type { NativeBackgroundUploadGateway } from '../infrastructure/location/native-background-upload.js';
 
 vi.mock('../components/TripMap.js', () => ({
   TripMap: ({ onTileError, points }: { onTileError: () => void; points: unknown[] }) => (
@@ -88,6 +89,10 @@ function setup(
     supportsBackground: false,
     watch,
   } as unknown as LocationProvider;
+  const configureBackgroundUpload = vi.fn().mockResolvedValue(undefined);
+  const backgroundUpload = {
+    configure: configureBackgroundUpload,
+  } satisfies NativeBackgroundUploadGateway;
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -102,6 +107,7 @@ function setup(
                 api={api}
                 locationProvider={provider}
                 queue={queue}
+                backgroundUpload={backgroundUpload}
                 {...(navigateToDestination ? { navigateToDestination } : {})}
               />
             }
@@ -119,6 +125,7 @@ function setup(
     flush,
     finishTrip,
     getActiveTrip,
+    configureBackgroundUpload,
     emit: (value: Omit<typeof point, 'id'>) => onSample?.(value),
   };
 }
@@ -133,9 +140,18 @@ describe('ActiveTripPage', () => {
     };
     storeActiveDestination(base.tripId, destination);
 
-    const { watch } = setup([], base, { launchWaze: true }, navigateToDestination);
+    const { watch, configureBackgroundUpload } = setup(
+      [],
+      base,
+      { launchWaze: true },
+      navigateToDestination,
+    );
 
     await waitFor(() => expect(navigateToDestination).toHaveBeenCalledWith(destination));
+    expect(configureBackgroundUpload).toHaveBeenCalledWith(base.tripId);
+    expect(configureBackgroundUpload.mock.invocationCallOrder[0]!).toBeLessThan(
+      watch.mock.invocationCallOrder[0]!,
+    );
     expect(watch.mock.invocationCallOrder[0]!).toBeLessThan(
       navigateToDestination.mock.invocationCallOrder[0]!,
     );

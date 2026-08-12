@@ -208,7 +208,7 @@ describe('BackgroundLocationProvider', () => {
       requestPermission: vi.fn(),
       getCurrentPosition: vi.fn(),
     } as unknown as LocationProvider;
-    const provider = new BackgroundLocationProvider(foreground, background, () => 'background-1');
+    const provider = new BackgroundLocationProvider(foreground, background);
     const onSample = vi.fn();
     const watch = await provider.watch(options, onSample, vi.fn());
     callback({
@@ -230,7 +230,7 @@ describe('BackgroundLocationProvider', () => {
       expect.any(Function),
     );
     expect(onSample).toHaveBeenCalledWith({
-      clientPointId: 'background-1',
+      clientPointId: '00000000-0000-4000-8000-019ff1566980',
       latitude: -3.7319,
       longitude: -38.5267,
       recordedAt: '2026-08-11T15:00:00.000Z',

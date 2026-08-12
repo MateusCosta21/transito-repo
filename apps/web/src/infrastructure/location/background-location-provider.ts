@@ -17,6 +17,9 @@ import {
   type NotificationPermissionGateway,
 } from './notification-permission.js';
 
+const clientPointIdFrom = (time = Date.now()) =>
+  `00000000-0000-4000-8000-${Math.trunc(time).toString(16).slice(-12).padStart(12, '0')}`;
+
 const sampleFrom = (location: Location, id: string): LocationSample => ({
   clientPointId: id,
   latitude: location.latitude,
@@ -34,7 +37,7 @@ export class BackgroundLocationProvider implements LocationProvider {
   constructor(
     private readonly foreground: LocationProvider,
     private readonly background: BackgroundGeolocationPlugin = BackgroundGeolocation,
-    private readonly id: () => string = () => crypto.randomUUID(),
+    private readonly id: (time?: number) => string = clientPointIdFrom,
     private readonly notifications: NotificationPermissionGateway = notificationPermission,
   ) {}
 
@@ -63,7 +66,7 @@ export class BackgroundLocationProvider implements LocationProvider {
       },
       (location, error) => {
         if (error) onError(toLocationError(error));
-        else if (location) onSample(sampleFrom(location, this.id()));
+        else if (location) onSample(sampleFrom(location, this.id(location.time ?? undefined)));
       },
     );
     let stopped = false;

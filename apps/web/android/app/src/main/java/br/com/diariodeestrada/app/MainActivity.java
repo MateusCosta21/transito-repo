@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(DestinationResolverPlugin.class);
         registerPlugin(NotificationPermissionPlugin.class);
+        registerPlugin(NativeBackgroundUploadPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

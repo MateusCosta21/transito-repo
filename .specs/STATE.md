@@ -86,10 +86,10 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Execute — T37 native finish shutdown hotfix implemented; verification and release in progress
-- **Completed**: T1–T37, including finish independent from a stalled Android GPS shutdown
+- **Phase / Task**: Execute — T38 native background uploader implemented; verification and release in progress
+- **Completed**: T1–T38, including finish independent from GPS shutdown and native background point upload
 - **In-progress** (file:line): none
-- **Next step**: build/publish APK 1.3 and independently verify unresolved-stop finalization
+- **Next step**: compile/publish APK 1.3 and independently verify background uploader plus unresolved-stop finalization
 - **Blockers**: none
 - **Uncommitted files**: none before this handoff update
 - **Branch**: `main`

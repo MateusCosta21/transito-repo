@@ -1,5 +1,12 @@
 # Execution Log
 
+## T38 — Upload background points outside the WebView
+
+- Physical-device evidence: the current production trip received seven points for 135 seconds, then no points after the app yielded foreground to Waze.
+- Root cause: the foreground location service continued outside the WebView, but persistence and HTTP upload were executed only by its JavaScript callback, which the device suspended in background.
+- Correction: an Android plugin observes the native service location broadcast, stores pending points in private preferences and uploads them through native HTTPS; Java and JavaScript derive the same UUID from the GPS timestamp so simultaneous foreground delivery remains idempotent.
+- Recovery behavior: non-2xx/network failures retain the batch; a later location/configuration retries it, while accepted/rejected acknowledgements and finished-trip conflicts remove already resolved points.
+
 ## T37 — Decouple finish from native GPS shutdown
 
 - Physical-device evidence: after the JSON request-shape fix, tapping Finish could still remain blocked while the foreground GPS service was being stopped.

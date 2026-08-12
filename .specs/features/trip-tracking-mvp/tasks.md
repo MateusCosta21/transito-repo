@@ -597,6 +597,19 @@ T22 → T23 → T24 → T25
 **Gate**: Quick Web plus strict check/build and native Android assembly
 **Commit**: `fix(android): finalize without waiting for GPS shutdown`
 
+### T38: Upload Android GPS points outside the WebView
+
+**Status**: Complete (`fix(android): upload background points natively`)
+
+**What**: Observe the foreground GPS service broadcast in native Android code, durably queue each point and upload it over HTTPS without depending on JavaScript execution while Waze is foregrounded.
+**Where**: native upload plugin, Android registration, background provider, active page and component/provider tests
+**Depends on**: T37
+**Requirement**: TRIP-03, TRIP-04, TRIP-13
+**Done when**: native upload is configured for the exact active trip before the GPS watch and Waze; Java and JavaScript produce the same deterministic point ID; failed requests remain queued for a later GPS retry; Android assembly succeeds.
+**Tests**: active-page ordering and deterministic native-point identity tests, plus Android compile/package inspection
+**Gate**: Quick Web plus strict check/build and native Android assembly
+**Commit**: `fix(android): upload background points natively`
+
 ## Phase Execution Map
 
 ```text

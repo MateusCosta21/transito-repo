@@ -14,6 +14,10 @@ import type {
 } from '../infrastructure/location/location-provider.js';
 import { clearActiveDestination, openWaze, readActiveDestination } from '../features/trips/waze.js';
 import { confirmsArrival } from '../features/trips/trip-lifecycle.js';
+import {
+  nativeBackgroundUpload,
+  type NativeBackgroundUploadGateway,
+} from '../infrastructure/location/native-background-upload.js';
 
 const tracking = {
   intervalMs: 10_000,
@@ -35,11 +39,13 @@ export function ActiveTripPage({
   locationProvider = defaultProvider,
   queue = defaultQueue,
   navigateToDestination = openWaze,
+  backgroundUpload = nativeBackgroundUpload,
 }: {
   api?: TripApi;
   locationProvider?: LocationProvider;
   queue?: LocalPointQueue;
   navigateToDestination?: typeof openWaze;
+  backgroundUpload?: NativeBackgroundUploadGateway;
 }) {
   const query = useActiveTrip(api);
   const navigate = useNavigate();
@@ -119,13 +125,16 @@ export function ActiveTripPage({
       }
     };
     void queue.list(tripId).then((items) => setPending(items.length));
-    void locationProvider
-      .watch(
-        tracking,
-        (sample) => {
-          void accept(sample);
-        },
-        (error) => setCaptureError(error.message),
+    void backgroundUpload
+      .configure(tripId)
+      .then(() =>
+        locationProvider.watch(
+          tracking,
+          (sample) => {
+            void accept(sample);
+          },
+          (error) => setCaptureError(error.message),
+        ),
       )
       .then((watch) => {
         if (disposed) void watch.stop();
@@ -152,7 +161,15 @@ export function ActiveTripPage({
         watchRef.current = null;
       }
     };
-  }, [api, locationProvider, navigateToDestination, queue, query.data?.tripId, route.state]);
+  }, [
+    api,
+    backgroundUpload,
+    locationProvider,
+    navigateToDestination,
+    queue,
+    query.data?.tripId,
+    route.state,
+  ]);
 
   async function finish() {
     if (!snapshot) return;
