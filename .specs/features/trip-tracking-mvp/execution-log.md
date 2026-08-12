@@ -1,5 +1,12 @@
 # Execution Log
 
+## T37 — Decouple finish from native GPS shutdown
+
+- Physical-device evidence: after the JSON request-shape fix, tapping Finish could still remain blocked while the foreground GPS service was being stopped.
+- Root cause: manual and automatic completion awaited the native `stop()` promise before sending the finish request; a stalled Android service shutdown prevented the API call entirely.
+- Correction: detach the watch reference and start service cleanup as best-effort, then send finish immediately; the Android version advances to 1.3/code 4.
+- Evidence target: a component test leaves `stop()` unresolved forever and still requires the finalized detail screen plus the exact trip ID sent to `finishTrip`.
+
 ## T36 — Finalize through Capacitor native HTTP
 
 - Physical-device evidence: repeated Finish attempts left the trip active with the generic retry message.

@@ -584,6 +584,19 @@ T22 → T23 → T24 → T25
 **Gate**: Quick Web plus strict check/build and native Android assembly
 **Commit**: `fix(android): send JSON body when finishing trips`
 
+### T37: Decouple manual finish from Android GPS shutdown
+
+**Status**: Complete (`fix(android): finalize without waiting for GPS shutdown`)
+
+**What**: Make foreground-service shutdown best-effort so a rejected or stalled native stop cannot prevent the manual or automatic finish request.
+**Where**: active-trip page/test and Android version metadata
+**Depends on**: T36
+**Requirement**: TRIP-07, TRIP-13
+**Done when**: tapping Finish calls the API and opens the persisted detail even while the native stop promise remains unresolved; the Android release advances to 1.3/code 4.
+**Tests**: active-page component test with a deliberately unresolved native stop
+**Gate**: Quick Web plus strict check/build and native Android assembly
+**Commit**: `fix(android): finalize without waiting for GPS shutdown`
+
 ## Phase Execution Map
 
 ```text

@@ -111,7 +111,7 @@ export function ActiveTripPage({
       ) {
         autoFinishing = true;
         setFinishing(true);
-        await watchRef.current?.stop();
+        void watchRef.current?.stop().catch(() => undefined);
         watchRef.current = null;
         const result = await api.finishTrip(tripId);
         clearActiveDestination(tripId);
@@ -159,7 +159,7 @@ export function ActiveTripPage({
     setFinishing(true);
     try {
       if (watchRef.current) {
-        await watchRef.current.stop();
+        void watchRef.current.stop().catch(() => undefined);
         watchRef.current = null;
       }
       const result = await api.finishTrip(snapshot.tripId);

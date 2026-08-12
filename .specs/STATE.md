@@ -86,10 +86,10 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Execute — T36 native finish hotfix implemented; verification and release in progress
-- **Completed**: T1–T36, including explicit JSON finish body for CapacitorHttp
+- **Phase / Task**: Execute — T37 native finish shutdown hotfix implemented; verification and release in progress
+- **Completed**: T1–T37, including finish independent from a stalled Android GPS shutdown
 - **In-progress** (file:line): none
-- **Next step**: build/publish APK 1.2, independently verify and repeat finalization acceptance
+- **Next step**: build/publish APK 1.3 and independently verify unresolved-stop finalization
 - **Blockers**: none
 - **Uncommitted files**: none before this handoff update
 - **Branch**: `main`

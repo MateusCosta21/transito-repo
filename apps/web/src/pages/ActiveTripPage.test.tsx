@@ -243,6 +243,18 @@ describe('ActiveTripPage', () => {
     expect(finishTrip).toHaveBeenCalledWith(base.tripId);
   });
 
+  it('finalizes manually without waiting for Android to stop the GPS service', async () => {
+    const { stop, finishTrip } = setup();
+    stop.mockReturnValueOnce(new Promise(() => undefined));
+    await screen.findByText('1,25 km');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar viagem' }));
+
+    await screen.findByRole('heading', { name: 'Registro finalizado' });
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(finishTrip).toHaveBeenCalledWith(base.tripId);
+  });
+
   it('keeps metrics visible and explains map and web-background limitations', async () => {
     setup();
     expect(await screen.findByText('Captura em primeiro plano')).toBeVisible();
