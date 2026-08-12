@@ -78,6 +78,7 @@ export class TripApiClient implements TripApi {
   finishTrip(tripId: string, signal?: AbortSignal) {
     return this.request(`/trips/${encodeURIComponent(tripId)}/finish`, tripDetailSchema, {
       method: 'POST',
+      body: '{}',
       ...(signal ? { signal } : {}),
     });
   }

@@ -100,6 +100,14 @@ describe('TripApiClient', () => {
     await expect(client.finishTrip(snapshot.tripId)).rejects.toEqual(
       new ApiError(409, 'TRIP_STATE_CONFLICT', 'Já existe uma viagem ativa.', 'req-7'),
     );
+    expect(fetcher).toHaveBeenCalledWith(
+      `/api/v1/trips/${snapshot.tripId}/finish`,
+      expect.objectContaining({
+        method: 'POST',
+        body: '{}',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      }),
+    );
   });
 
   it('rejects malformed success payloads', async () => {

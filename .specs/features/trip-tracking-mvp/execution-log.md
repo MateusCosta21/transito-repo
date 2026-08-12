@@ -1,5 +1,12 @@
 # Execution Log
 
+## T36 — Finalize through Capacitor native HTTP
+
+- Physical-device evidence: repeated Finish attempts left the trip active with the generic retry message.
+- Root cause: production logs showed CapacitorHttp forwarding an empty POST with an unsupported content type, so Fastify rejected it before the finish route executed.
+- Correction: finish now carries the explicit JSON body `{}`, which produces deterministic `application/json`; the Android version advances to 1.2/code 3.
+- Recovery evidence: the same production trip finalized through this exact request shape with all 477 points preserved, 6.53 km, 26 minutes and one stop; `/active` returned 204 afterward.
+
 ## T35 — Preserve the trip across the Android Waze handoff
 
 - Physical-device evidence: no persistent notification appeared and returning from a complete Waze journey showed a blank start form, proving the in-memory movement preparation was not durable while Android suspended the WebView.

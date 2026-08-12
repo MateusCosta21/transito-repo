@@ -571,6 +571,19 @@ T22 → T23 → T24 → T25
 **Gate**: Quick Web plus strict check/build and native Android assembly
 **Commit**: `fix(android): preserve trip across Waze handoff`
 
+### T36: Finalize through Capacitor native HTTP
+
+**Status**: Complete (`fix(android): send JSON body when finishing trips`)
+
+**What**: Send an explicit empty JSON object on finish so CapacitorHttp does not synthesize an unsupported media type for an empty POST.
+**Where**: API client/test and Android version metadata
+**Depends on**: T35
+**Requirement**: TRIP-07, TRIP-13
+**Done when**: finish sends POST with exact `{}` body and JSON headers; the production trip with 477 points finishes without loss; active returns 204 afterward.
+**Tests**: client request-shape unit test and production smoke
+**Gate**: Quick Web plus strict check/build and native Android assembly
+**Commit**: `fix(android): send JSON body when finishing trips`
+
 ## Phase Execution Map
 
 ```text

@@ -86,10 +86,10 @@
 ## Handoff
 
 - **Feature**: trip-tracking-mvp
-- **Phase / Task**: Execute — T35 physical-device hotfix implemented; verification and release in progress
-- **Completed**: T1–T35, including explicit Android notification permission and persistence before Waze handoff
+- **Phase / Task**: Execute — T36 native finish hotfix implemented; verification and release in progress
+- **Completed**: T1–T36, including explicit JSON finish body for CapacitorHttp
 - **In-progress** (file:line): none
-- **Next step**: run native build, deploy, independently verify and repeat physical-device acceptance
+- **Next step**: build/publish APK 1.2, independently verify and repeat finalization acceptance
 - **Blockers**: none
 - **Uncommitted files**: none before this handoff update
 - **Branch**: `main`
