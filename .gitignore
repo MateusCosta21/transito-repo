@@ -13,3 +13,6 @@ test-results/
 .vscode/
 apps/web/android/.gradle/
 apps/web/android/app/build/
+
+# APKs compilados: saem de infra/android/build-apk.sh, não do histórico.
+artifacts/
