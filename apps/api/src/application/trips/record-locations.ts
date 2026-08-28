@@ -13,7 +13,9 @@ interface RecordLocationsResponse {
 
 function samePoint(existing: PersistedLocation, incoming: LocationSample): boolean {
   return (
-    existing.recordedAt === incoming.recordedAt &&
+    // Compared as an instant, not as text: the same fix serialised by a different client
+    // is the same point, and rejecting it would strand every later point behind it.
+    Date.parse(existing.recordedAt) === Date.parse(incoming.recordedAt) &&
     existing.latitude === incoming.latitude &&
     existing.longitude === incoming.longitude &&
     existing.accuracyM === incoming.accuracyM &&
@@ -25,10 +27,14 @@ function samePoint(existing: PersistedLocation, incoming: LocationSample): boole
 export class RecordLocationsService {
   constructor(private readonly repository: TripRepository) {}
 
-  execute(tripId: string, incoming: readonly LocationSample[]): Promise<RecordLocationsResponse> {
+  execute(
+    userId: string,
+    tripId: string,
+    incoming: readonly LocationSample[],
+  ): Promise<RecordLocationsResponse> {
     return this.repository.transaction(async (repository) => {
       const trip = await repository.lockById(tripId);
-      if (!trip || trip.status !== 'ACTIVE') {
+      if (!trip || trip.userId !== userId || trip.status !== 'ACTIVE') {
         throw new TripOperationError(409, 'TRIP_STATE_CONFLICT', 'A viagem não está ativa.');
       }
       const existing = await repository.getLocations(tripId);

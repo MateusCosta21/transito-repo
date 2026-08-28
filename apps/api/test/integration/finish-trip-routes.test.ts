@@ -2,22 +2,18 @@ import pg from 'pg';
 import type { LocationSample } from '@trip/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Environment } from '../../src/config/environment.js';
 import { migrate } from '../../src/infrastructure/database/migrate.js';
 import { PostgresTripRepository } from '../../src/infrastructure/repositories/postgres-trip-repository.js';
 import { buildApp } from '../../src/presentation/http/app.js';
+import {
+  authenticatedInject,
+  registerAccount,
+  testConfig,
+  type TestAccount,
+} from './support/authenticated.js';
 
 const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 const suite = databaseUrl ? describe : describe.skip;
-const config: Environment = {
-  NODE_ENV: 'test',
-  API_HOST: '0.0.0.0',
-  API_PORT: 3000,
-  API_CORS_ORIGIN: 'http://localhost:4310',
-  DATABASE_URL: databaseUrl ?? 'postgresql://invalid',
-  API_RATE_LIMIT_MAX: 1000,
-  API_RATE_LIMIT_WINDOW_MS: 60_000,
-};
 const initial = {
   clientPointId: '80000000-0000-4000-8000-000000000001',
   latitude: 0,
@@ -38,14 +34,20 @@ const point = (id: string, seconds: number, longitude: number, speedMps: number 
 suite('trip finish route', () => {
   const pool = new pg.Pool({ connectionString: databaseUrl });
   let app: Awaited<ReturnType<typeof buildApp>>;
+  let account: TestAccount;
+  const inject = authenticatedInject(
+    () => app,
+    () => account,
+  );
 
   beforeAll(async () => {
     if (databaseUrl) await migrate(databaseUrl);
     app = await buildApp({
-      config,
+      config: testConfig,
       database: pool,
       tripRepository: new PostgresTripRepository(pool),
     });
+    account = await registerAccount(app);
   });
   beforeEach(async () => pool.query('DELETE FROM trips'));
   afterAll(async () => {
@@ -55,7 +57,7 @@ suite('trip finish route', () => {
   });
 
   async function start(firstLocation: LocationSample = initial): Promise<string> {
-    const response = await app.inject({
+    const response = await inject({
       method: 'POST',
       url: '/api/v1/trips',
       payload: {
@@ -74,13 +76,13 @@ suite('trip finish route', () => {
       point('80000000-0000-4000-8000-000000000003', 120, 0.001),
       point('80000000-0000-4000-8000-000000000004', 300, 0.001),
     ];
-    await app.inject({
+    await inject({
       method: 'POST',
       url: `/api/v1/trips/${tripId}/locations`,
       payload: { locations },
     });
 
-    const response = await app.inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
+    const response = await inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
     expect(response.statusCode).toBe(200);
     const body = response.json<{
       status: string;
@@ -102,19 +104,22 @@ suite('trip finish route', () => {
         latitude: number;
         longitude: number;
       }>;
-      summary: { generator: string; content: string };
+      summary: { generator: string; content: string; narrative: string | null };
     }>();
     expect(body.status).toBe('FINISHED');
     expect(body.finishedAt).toBe(locations[2]?.recordedAt);
+    // Stopped time now counts every stationary stretch, not only the stops long enough to
+    // map. These points stop moving at t=60s, so 240s is what actually happened; the old
+    // 180s came from the stop detector alone and missed the first stationary minute.
     expect(body.metrics).toMatchObject({
       totalDurationMs: 300_000,
-      movingDurationMs: 120_000,
-      stoppedDurationMs: 180_000,
+      movingDurationMs: 60_000,
+      stoppedDurationMs: 240_000,
       maximumSpeedMps: 5,
       stopCount: 1,
     });
     expect(body.metrics.distanceMeters).toBeCloseTo(111.195, 3);
-    expect(body.metrics.averageSpeedMps).toBeCloseTo(0.926625, 5);
+    expect(body.metrics.averageSpeedMps).toBeCloseTo(1.85325, 5);
     expect(body.stops).toHaveLength(1);
     expect(body.stops[0]).toMatchObject({
       sequence: 0,
@@ -124,10 +129,10 @@ suite('trip finish route', () => {
       latitude: 0,
       longitude: 0.001,
     });
-    expect(body.summary).toEqual({
+    expect(body.summary).toMatchObject({
       generator: 'deterministic-v1',
       content:
-        'Viagem de Casa até Praia. Distância de 111 m em 5 min. Em movimento por 2 min e parado por 3 min, com 1 parada. Velocidade média de 3,34 km/h e máxima de 18 km/h. Altitude máxima registrada de 10 m.',
+        'Viagem de Casa até Praia. Distância de 111 m em 5 min. Em movimento por 1 min e parado por 4 min, com 1 parada. Velocidade média de 6,67 km/h e máxima de 18 km/h. Altitude máxima registrada de 10 m.',
     });
     const persisted = (
       await pool.query<{ status: string; end_latitude: number; end_longitude: number }>(
@@ -140,8 +145,8 @@ suite('trip finish route', () => {
 
   it('returns the identical persisted result when finish is repeated', async () => {
     const tripId = await start();
-    const first = await app.inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
-    const repeated = await app.inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
+    const first = await inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
+    const repeated = await inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
     expect(repeated.statusCode).toBe(200);
     expect(repeated.json()).toEqual(first.json());
     expect(
@@ -172,7 +177,7 @@ suite('trip finish route', () => {
     await pool.query(`CREATE TRIGGER reject_test_finish BEFORE UPDATE OF status ON trips
       FOR EACH ROW WHEN (NEW.status = 'FINISHED') EXECUTE FUNCTION reject_test_finish()`);
     try {
-      const response = await app.inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
+      const response = await inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
       expect(response.statusCode).toBe(500);
       expect(
         (await pool.query<{ status: string }>('SELECT status FROM trips WHERE id=$1', [tripId]))
@@ -196,7 +201,7 @@ suite('trip finish route', () => {
 
   it('finishes a one-point trip with zero distance and speeds without invented facts', async () => {
     const tripId = await start({ ...initial, speedMps: null, altitudeM: null });
-    const response = await app.inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
+    const response = await inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({
       status: 'FINISHED',
@@ -212,13 +217,14 @@ suite('trip finish route', () => {
       stops: [],
       summary: {
         generator: 'deterministic-v1',
-        content: 'Viagem de Casa até Praia. Distância de 0 m em 0 min. Nenhuma parada detectada.',
+        content:
+          'Viagem de Casa até Praia. Distância de 0 m em 0 min. Sem tempo parado registrado.',
       },
     });
   });
 
   it('returns a stable conflict for a missing trip', async () => {
-    const response = await app.inject({
+    const response = await inject({
       method: 'POST',
       url: '/api/v1/trips/ffffffff-ffff-4fff-8fff-ffffffffffff/finish',
     });

@@ -129,6 +129,7 @@ suite('PostgresTripRepository', () => {
           durationMs: 180000,
           latitude: -3.7,
           longitude: -38.5,
+          kind: 'STOP' as const,
         },
       ],
       summary: { generator: 'deterministic-v1', content: 'Resumo factual.' },

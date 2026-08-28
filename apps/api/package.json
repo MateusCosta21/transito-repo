@@ -12,8 +12,10 @@
     "test:all": "npm run test:unit && npm run test:integration"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.121.0",
     "@fastify/cors": "11.1.0",
     "@fastify/helmet": "13.0.2",
+    "@fastify/jwt": "10.0.0",
     "@fastify/rate-limit": "10.3.0",
     "@trip/shared": "0.1.0",
     "fastify": "5.11.3",

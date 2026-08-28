@@ -11,6 +11,9 @@ import { TripOperationError } from '../../application/trips/start-trip.js';
 import { createDatabase, type Database } from '../../infrastructure/database/pool.js';
 import { PostgresTripRepository } from '../../infrastructure/repositories/postgres-trip-repository.js';
 import { registerTripRoutes } from './trip-routes.js';
+import { registerAuthRoutes } from './auth-routes.js';
+import { registerAuthentication } from './authentication.js';
+import { createTripNarrator } from '../../infrastructure/ai/index.js';
 
 export const LOGGER_REDACT_PATHS = [
   'req.headers.authorization',
@@ -59,12 +62,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     allowList: (request) => request.url.startsWith('/health/'),
   });
 
+  await registerAuthentication(app, options.config);
+
   const tripRepository =
     options.tripRepository ??
     (database instanceof Object && 'connect' in database
       ? new PostgresTripRepository(database as pg.Pool)
       : undefined);
-  if (tripRepository) registerTripRoutes(app, tripRepository);
+  if (tripRepository) {
+    registerAuthRoutes(app, tripRepository, options.config);
+    registerTripRoutes(app, tripRepository, createTripNarrator(options.config));
+  }
 
   app.get('/health/live', () => ({ status: 'ok' }));
   app.get('/health/ready', async (_request, reply) => {

@@ -1,22 +1,18 @@
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Environment } from '../../src/config/environment.js';
 import { migrate } from '../../src/infrastructure/database/migrate.js';
 import { PostgresTripRepository } from '../../src/infrastructure/repositories/postgres-trip-repository.js';
 import { buildApp } from '../../src/presentation/http/app.js';
+import {
+  authenticatedInject,
+  registerAccount,
+  testConfig,
+  type TestAccount,
+} from './support/authenticated.js';
 
 const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 const suite = databaseUrl ? describe : describe.skip;
-const config: Environment = {
-  NODE_ENV: 'test',
-  API_HOST: '0.0.0.0',
-  API_PORT: 3000,
-  API_CORS_ORIGIN: 'http://localhost:4310',
-  DATABASE_URL: databaseUrl ?? 'postgresql://invalid',
-  API_RATE_LIMIT_MAX: 1000,
-  API_RATE_LIMIT_WINDOW_MS: 60_000,
-};
 const location = (id: string, recordedAt: string, longitude = 0, speedMps: number | null = 0) => ({
   clientPointId: id,
   latitude: 0,
@@ -30,14 +26,20 @@ const location = (id: string, recordedAt: string, longitude = 0, speedMps: numbe
 suite('trip history and detail routes', () => {
   const pool = new pg.Pool({ connectionString: databaseUrl });
   let app: Awaited<ReturnType<typeof buildApp>>;
+  let account: TestAccount;
+  const inject = authenticatedInject(
+    () => app,
+    () => account,
+  );
 
   beforeAll(async () => {
     if (databaseUrl) await migrate(databaseUrl);
     app = await buildApp({
-      config,
+      config: testConfig,
       database: pool,
       tripRepository: new PostgresTripRepository(pool),
     });
+    account = await registerAccount(app);
   });
   beforeEach(async () => pool.query('DELETE FROM trips'));
   afterAll(async () => {
@@ -52,7 +54,7 @@ suite('trip history and detail routes', () => {
     withStop = false,
   ): Promise<string> {
     const first = location(id, startedAt, 0, 5);
-    const started = await app.inject({
+    const started = await inject({
       method: 'POST',
       url: '/api/v1/trips',
       payload: {
@@ -64,7 +66,7 @@ suite('trip history and detail routes', () => {
     const tripId = started.json<{ tripId: string }>().tripId;
     if (withStop) {
       const base = Date.parse(startedAt);
-      await app.inject({
+      await inject({
         method: 'POST',
         url: `/api/v1/trips/${tripId}/locations`,
         payload: {
@@ -76,7 +78,7 @@ suite('trip history and detail routes', () => {
         },
       });
     }
-    await app.inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
+    await inject({ method: 'POST', url: `/api/v1/trips/${tripId}/finish` });
     return tripId;
   }
 
@@ -89,7 +91,7 @@ suite('trip history and detail routes', () => {
       '90000000-0000-4000-8000-000000000002',
       '2026-08-10T10:00:00.000Z',
     );
-    const firstPage = await app.inject({ method: 'GET', url: '/api/v1/trips?limit=1' });
+    const firstPage = await inject({ method: 'GET', url: '/api/v1/trips?limit=1' });
     expect(firstPage.statusCode).toBe(200);
     const firstBody = firstPage.json<{
       items: Array<Record<string, unknown>>;
@@ -108,13 +110,15 @@ suite('trip history and detail routes', () => {
           movingDurationMs: 0,
           stoppedDurationMs: 0,
           averageSpeedMps: 0,
-          maximumSpeedMps: 5,
+          // A single-point trip has no segment, and since stationary GPS noise is
+          // suppressed a reported speed alone no longer raises the maximum.
+          maximumSpeedMps: 0,
           stopCount: 0,
         },
       },
     ]);
     expect(typeof firstBody.nextCursor).toBe('string');
-    const secondPage = await app.inject({
+    const secondPage = await inject({
       method: 'GET',
       url: `/api/v1/trips?limit=1&cursor=${encodeURIComponent(firstBody.nextCursor ?? '')}`,
     });
@@ -133,7 +137,7 @@ suite('trip history and detail routes', () => {
             movingDurationMs: 0,
             stoppedDurationMs: 0,
             averageSpeedMps: 0,
-            maximumSpeedMps: 5,
+            maximumSpeedMps: 0,
             stopCount: 0,
           },
         },
@@ -143,7 +147,7 @@ suite('trip history and detail routes', () => {
   });
 
   it('returns an exact empty history page', async () => {
-    const response = await app.inject({ method: 'GET', url: '/api/v1/trips' });
+    const response = await inject({ method: 'GET', url: '/api/v1/trips' });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ items: [], nextCursor: null });
   });
@@ -154,7 +158,7 @@ suite('trip history and detail routes', () => {
       '2026-08-10T10:00:00.000Z',
       true,
     );
-    const response = await app.inject({ method: 'GET', url: `/api/v1/trips/${tripId}` });
+    const response = await inject({ method: 'GET', url: `/api/v1/trips/${tripId}` });
     expect(response.statusCode).toBe(200);
     const body = response.json<{
       tripId: string;
@@ -192,16 +196,16 @@ suite('trip history and detail routes', () => {
       metrics: {
         distanceMeters: expect.closeTo(111.195, 3) as number,
         totalDurationMs: 300_000,
-        movingDurationMs: 120_000,
-        stoppedDurationMs: 180_000,
-        averageSpeedMps: expect.closeTo(0.926625, 5) as number,
+        movingDurationMs: 60_000,
+        stoppedDurationMs: 240_000,
+        averageSpeedMps: expect.closeTo(1.85325, 5) as number,
         maximumSpeedMps: 5,
         stopCount: 1,
       },
       summary: {
         generator: 'deterministic-v1',
         content:
-          'Viagem de Origem 3 até Destino 3. Distância de 111 m em 5 min. Em movimento por 2 min e parado por 3 min, com 1 parada. Velocidade média de 3,34 km/h e máxima de 18 km/h.',
+          'Viagem de Origem 3 até Destino 3. Distância de 111 m em 5 min. Em movimento por 1 min e parado por 4 min, com 1 parada. Velocidade média de 6,67 km/h e máxima de 18 km/h.',
       },
     });
     expect(body.acceptedPoints.map((item) => item.recordedAt)).toEqual([
@@ -238,18 +242,19 @@ suite('trip history and detail routes', () => {
         durationMs: 180_000,
         latitude: 0,
         longitude: 0.001,
+        kind: 'STOP',
       },
     ]);
   });
 
   it('returns 404 for missing detail and 400 for an invalid cursor', async () => {
-    const missing = await app.inject({
+    const missing = await inject({
       method: 'GET',
       url: '/api/v1/trips/ffffffff-ffff-4fff-8fff-ffffffffffff',
     });
     expect(missing.statusCode).toBe(404);
     expect(missing.json<{ error: { code: string } }>().error.code).toBe('TRIP_NOT_FOUND');
-    const invalidCursor = await app.inject({
+    const invalidCursor = await inject({
       method: 'GET',
       url: '/api/v1/trips?cursor=not-a-cursor',
     });

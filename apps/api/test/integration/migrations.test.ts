@@ -1,3 +1,6 @@
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -19,8 +22,18 @@ suite('database migrations', () => {
   afterAll(async () => pool.end());
 
   it('applies once and remains repeatable', async () => {
+    // Counted from the directory rather than hardcoded, so adding a migration cannot leave
+    // this assertion asserting a number nobody rechecked.
+    const directory = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../../../../infra/database/migrations',
+    );
+    const expected = (await readdir(directory)).filter((name) => name.endsWith('.sql')).length;
+
     const result = await pool.query<{ count: string }>('SELECT count(*) FROM schema_migrations');
-    expect(Number(result.rows[0]?.count)).toBe(1);
+
+    expect(expected).toBeGreaterThan(0);
+    expect(Number(result.rows[0]?.count)).toBe(expected);
   });
 
   it('creates geographic point columns using SRID 4326', async () => {

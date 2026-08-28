@@ -1,7 +1,7 @@
 import { GPS_MAX_ACCURACY_METERS, type StartTripRequest, type TripSnapshot } from '@trip/shared';
 
 import { calculateTripMetrics } from '../../domain/trips/trip-metrics.js';
-import { DEMO_USER_ID, type TripRepository } from './trip-repository.js';
+import type { TripRepository } from './trip-repository.js';
 
 export class TripOperationError extends Error {
   constructor(
@@ -36,10 +36,10 @@ async function snapshot(repository: TripRepository, tripId: string): Promise<Tri
 export class StartTripService {
   constructor(private readonly repository: TripRepository) {}
 
-  async execute(input: StartTripRequest): Promise<TripSnapshot> {
+  async execute(userId: string, input: StartTripRequest): Promise<TripSnapshot> {
     try {
       const trip = await this.repository.createTrip({
-        userId: DEMO_USER_ID,
+        userId,
         startedAt: input.firstLocation.recordedAt,
         firstLocation: input.firstLocation,
         acceptFirstLocation: input.firstLocation.accuracyM <= GPS_MAX_ACCURACY_METERS,
@@ -63,8 +63,8 @@ export class StartTripService {
 export class GetActiveTripService {
   constructor(private readonly repository: TripRepository) {}
 
-  async execute(): Promise<TripSnapshot | null> {
-    const trip = await this.repository.findActiveByUserId(DEMO_USER_ID);
+  async execute(userId: string): Promise<TripSnapshot | null> {
+    const trip = await this.repository.findActiveByUserId(userId);
     return trip ? snapshot(this.repository, trip.tripId) : null;
   }
 }

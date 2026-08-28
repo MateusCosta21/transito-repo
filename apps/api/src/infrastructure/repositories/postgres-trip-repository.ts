@@ -1,12 +1,15 @@
-import type { LocationSample, TripMetrics } from '@trip/shared';
+import type { Account, LocationSample, TripMetrics, VehicleProfile } from '@trip/shared';
 import pg from 'pg';
 
+import type { NarrativeBaseline } from '../../domain/trips/trip-narrative.js';
 import type {
+  CreateAccountInput,
   CreateTripInput,
   HistoryPage,
   InsertLocationsResult,
   PersistedLocation,
   SaveFinalResultInput,
+  StoredAccount,
   TripDetailRecord,
   TripRecord,
   TripRepository,
@@ -95,7 +98,7 @@ function mapTrip(row: TripRow): TripRecord {
 
 function samePoint(row: PersistedLocation, point: LocationSample): boolean {
   return (
-    row.recordedAt === point.recordedAt &&
+    Date.parse(row.recordedAt) === Date.parse(point.recordedAt) &&
     Math.abs(row.latitude - point.latitude) < 1e-9 &&
     Math.abs(row.longitude - point.longitude) < 1e-9 &&
     row.accuracyM === point.accuracyM &&
@@ -263,6 +266,11 @@ export class PostgresTripRepository implements TripRepository {
     return result.rows.map(mapLocation);
   }
 
+  async deleteTrip(tripId: string): Promise<void> {
+    // Locations, stops and the summary go with it through ON DELETE CASCADE.
+    await this.executor.query('DELETE FROM trips WHERE id = $1', [tripId]);
+  }
+
   async saveFinalResult(tripId: string, input: SaveFinalResultInput): Promise<void> {
     if (this.pool) {
       await this.transaction((repository) => repository.saveFinalResult(tripId, input));
@@ -271,8 +279,8 @@ export class PostgresTripRepository implements TripRepository {
     await this.executor.query('DELETE FROM trip_stops WHERE trip_id = $1', [tripId]);
     for (const stop of input.stops) {
       await this.executor.query(
-        `INSERT INTO trip_stops (trip_id, sequence, started_at, ended_at, duration_ms, position)
-         VALUES ($1, $2, $3, $4, $5, ST_SetSRID(ST_MakePoint($6, $7), 4326)::geography)`,
+        `INSERT INTO trip_stops (trip_id, sequence, started_at, ended_at, duration_ms, position, kind)
+         VALUES ($1, $2, $3, $4, $5, ST_SetSRID(ST_MakePoint($6, $7), 4326)::geography, $8)`,
         [
           tripId,
           stop.sequence,
@@ -281,6 +289,7 @@ export class PostgresTripRepository implements TripRepository {
           stop.durationMs,
           stop.longitude,
           stop.latitude,
+          stop.kind,
         ],
       );
     }
@@ -289,13 +298,15 @@ export class PostgresTripRepository implements TripRepository {
        ON CONFLICT (trip_id) DO UPDATE SET generator = EXCLUDED.generator, content = EXCLUDED.content`,
       [tripId, input.summary.generator, input.summary.content],
     );
-    const { metrics: value } = input;
+    const { metrics: value, fuel } = input;
     await this.executor.query(
       `UPDATE trips SET status = 'FINISHED', finished_at = $2,
          end_location = ST_SetSRID(ST_MakePoint($3, $4), 4326)::geography,
          distance_meters = $5, total_duration_ms = $6, moving_duration_ms = $7,
          stopped_duration_ms = $8, average_speed_mps = $9, maximum_speed_mps = $10,
-         stop_count = $11, updated_at = now() WHERE id = $1`,
+         stop_count = $11, fuel_liters = $12, fuel_cost = $13, fuel_idle_liters = $14,
+         fuel_idle_duration_ms = $15, fuel_price_per_liter = $16,
+         updated_at = now() WHERE id = $1`,
       [
         tripId,
         input.finishedAt,
@@ -308,6 +319,11 @@ export class PostgresTripRepository implements TripRepository {
         value.averageSpeedMps,
         value.maximumSpeedMps,
         value.stopCount,
+        fuel?.liters ?? null,
+        fuel?.cost ?? null,
+        fuel?.idleLiters ?? null,
+        fuel?.idleDurationMs ?? null,
+        fuel?.fuelPricePerLiter ?? null,
       ],
     );
   }
@@ -355,17 +371,36 @@ export class PostgresTripRepository implements TripRepository {
         duration_ms: string;
         latitude: number;
         longitude: number;
+        kind: 'STOP' | 'PAUSE';
       }>(
-        `SELECT id, sequence, started_at, ended_at, duration_ms,
+        `SELECT id, sequence, started_at, ended_at, duration_ms, kind,
            ST_Y(position::geometry) AS latitude, ST_X(position::geometry) AS longitude
          FROM trip_stops WHERE trip_id = $1 ORDER BY sequence`,
         [tripId],
       ),
-      this.executor.query<{ generator: 'deterministic-v1'; content: string }>(
-        'SELECT generator, content FROM trip_summaries WHERE trip_id = $1',
+      this.executor.query<{
+        generator: 'deterministic-v1';
+        content: string;
+        narrative: string | null;
+        narrative_model: string | null;
+      }>(
+        `SELECT generator, content, narrative, narrative_model
+         FROM trip_summaries WHERE trip_id = $1`,
         [tripId],
       ),
     ]);
+    const fuelResult = await this.executor.query<{
+      fuel_liters: number | null;
+      fuel_cost: string | null;
+      fuel_idle_liters: number | null;
+      fuel_idle_duration_ms: string | null;
+      fuel_price_per_liter: string | null;
+    }>(
+      `SELECT fuel_liters, fuel_cost, fuel_idle_liters, fuel_idle_duration_ms,
+         fuel_price_per_liter FROM trips WHERE id = $1`,
+      [tripId],
+    );
+    const fuelRow = fuelResult.rows[0];
     return {
       ...trip,
       points,
@@ -377,8 +412,156 @@ export class PostgresTripRepository implements TripRepository {
         durationMs: Number(row.duration_ms),
         latitude: Number(row.latitude),
         longitude: Number(row.longitude),
+        kind: row.kind,
       })),
-      summary: summaryResult.rows[0] ?? null,
+      summary: summaryResult.rows[0]
+        ? {
+            generator: summaryResult.rows[0].generator,
+            content: summaryResult.rows[0].content,
+            narrative: summaryResult.rows[0].narrative,
+            narrativeModel: summaryResult.rows[0].narrative_model,
+          }
+        : null,
+      fuel:
+        fuelRow?.fuel_liters === null || fuelRow?.fuel_liters === undefined
+          ? null
+          : {
+              liters: Number(fuelRow.fuel_liters),
+              cost: Number(fuelRow.fuel_cost),
+              idleLiters: Number(fuelRow.fuel_idle_liters),
+              idleDurationMs: Number(fuelRow.fuel_idle_duration_ms),
+              fuelPricePerLiter: Number(fuelRow.fuel_price_per_liter),
+            },
     };
+  }
+
+  async findAccountByEmail(email: string): Promise<StoredAccount | null> {
+    const result = await this.executor.query<{
+      id: string;
+      email: string;
+      display_name: string;
+      password_hash: string;
+    }>(
+      `SELECT id, email, display_name, password_hash FROM users
+       WHERE email = $1 AND password_hash IS NOT NULL`,
+      [email],
+    );
+    const row = result.rows[0];
+    return row
+      ? {
+          userId: row.id,
+          email: row.email,
+          displayName: row.display_name,
+          passwordHash: row.password_hash,
+        }
+      : null;
+  }
+
+  async findAccountById(userId: string): Promise<Account | null> {
+    const result = await this.executor.query<{
+      id: string;
+      email: string | null;
+      display_name: string;
+    }>('SELECT id, email, display_name FROM users WHERE id = $1 AND email IS NOT NULL', [userId]);
+    const row = result.rows[0];
+    return row ? { userId: row.id, email: row.email ?? '', displayName: row.display_name } : null;
+  }
+
+  async createAccount(input: CreateAccountInput): Promise<Account> {
+    const result = await this.executor.query<{ id: string }>(
+      `INSERT INTO users (display_name, email, password_hash, created_password_at)
+       VALUES ($1, $2, $3, now()) RETURNING id`,
+      [input.displayName, input.email, input.passwordHash],
+    );
+    const id = result.rows[0]?.id;
+    if (!id) throw new Error('Account row was not returned');
+    return { userId: id, email: input.email, displayName: input.displayName };
+  }
+
+  async claimUnclaimedAccount(userId: string, input: CreateAccountInput): Promise<Account | null> {
+    // Only claims a row that still has no credentials, so a second registration can never
+    // take over an account that already belongs to somebody.
+    const result = await this.executor.query<{ id: string }>(
+      `UPDATE users SET display_name = $2, email = $3, password_hash = $4,
+         created_password_at = now()
+       WHERE id = $1 AND email IS NULL AND password_hash IS NULL
+       RETURNING id`,
+      [userId, input.displayName, input.email, input.passwordHash],
+    );
+    return result.rows[0] ? { userId, email: input.email, displayName: input.displayName } : null;
+  }
+
+  async saveTripNarrative(tripId: string, narrative: string, model: string): Promise<void> {
+    await this.executor.query(
+      `UPDATE trip_summaries SET narrative = $2, narrative_model = $3,
+         narrative_created_at = now() WHERE trip_id = $1`,
+      [tripId, narrative, model],
+    );
+  }
+
+  async summariseEarlierTrips(userId: string, beforeTripId: string): Promise<NarrativeBaseline> {
+    const result = await this.executor.query<{
+      trip_count: string;
+      average_distance: string | null;
+      average_stopped_share: string | null;
+    }>(
+      `SELECT count(*) AS trip_count,
+              avg(distance_meters) AS average_distance,
+              avg(CASE WHEN total_duration_ms > 0
+                       THEN stopped_duration_ms::numeric / total_duration_ms
+                       ELSE 0 END) AS average_stopped_share
+       FROM trips
+       WHERE user_id = $1 AND status = 'FINISHED' AND id <> $2`,
+      [userId, beforeTripId],
+    );
+    const row = result.rows[0];
+    return {
+      tripCount: Number(row?.trip_count ?? 0),
+      averageDistanceMeters: Number(row?.average_distance ?? 0),
+      averageStoppedShare: Number(row?.average_stopped_share ?? 0),
+    };
+  }
+
+  async getVehicleProfile(userId: string): Promise<VehicleProfile | null> {
+    const result = await this.executor.query<{
+      urban_km_per_liter: number;
+      highway_km_per_liter: number;
+      idle_liters_per_hour: number;
+      fuel_price_per_liter: string;
+    }>(
+      `SELECT urban_km_per_liter, highway_km_per_liter, idle_liters_per_hour,
+         fuel_price_per_liter FROM vehicle_profiles WHERE user_id = $1`,
+      [userId],
+    );
+    const row = result.rows[0];
+    return row
+      ? {
+          urbanKmPerLiter: Number(row.urban_km_per_liter),
+          highwayKmPerLiter: Number(row.highway_km_per_liter),
+          idleLitersPerHour: Number(row.idle_liters_per_hour),
+          fuelPricePerLiter: Number(row.fuel_price_per_liter),
+        }
+      : null;
+  }
+
+  async saveVehicleProfile(userId: string, profile: VehicleProfile): Promise<void> {
+    await this.executor.query(
+      `INSERT INTO vehicle_profiles
+         (user_id, urban_km_per_liter, highway_km_per_liter, idle_liters_per_hour, fuel_price_per_liter)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (user_id) DO UPDATE SET
+         urban_km_per_liter = EXCLUDED.urban_km_per_liter,
+         highway_km_per_liter = EXCLUDED.highway_km_per_liter,
+         idle_liters_per_hour = EXCLUDED.idle_liters_per_hour,
+         fuel_price_per_liter = EXCLUDED.fuel_price_per_liter,
+         updated_at = now()`,
+      [
+        userId,
+        profile.urbanKmPerLiter,
+        profile.highwayKmPerLiter,
+        profile.idleLitersPerHour,
+        profile.fuelPricePerLiter,
+      ],
+    );
   }
 }

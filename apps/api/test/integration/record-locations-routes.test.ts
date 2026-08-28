@@ -2,22 +2,18 @@ import pg from 'pg';
 import { PassThrough } from 'node:stream';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Environment } from '../../src/config/environment.js';
 import { migrate } from '../../src/infrastructure/database/migrate.js';
 import { PostgresTripRepository } from '../../src/infrastructure/repositories/postgres-trip-repository.js';
 import { buildApp } from '../../src/presentation/http/app.js';
+import {
+  authenticatedInject,
+  registerAccount,
+  testConfig,
+  type TestAccount,
+} from './support/authenticated.js';
 
 const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 const suite = databaseUrl ? describe : describe.skip;
-const config: Environment = {
-  NODE_ENV: 'test',
-  API_HOST: '0.0.0.0',
-  API_PORT: 3000,
-  API_CORS_ORIGIN: 'http://localhost:4310',
-  DATABASE_URL: databaseUrl ?? 'postgresql://invalid',
-  API_RATE_LIMIT_MAX: 1000,
-  API_RATE_LIMIT_WINDOW_MS: 60_000,
-};
 const initial = {
   clientPointId: '70000000-0000-4000-8000-000000000001',
   latitude: 0,
@@ -37,19 +33,25 @@ const sample = (id: string, seconds: number, longitude: number) => ({
 suite('location ingestion route', () => {
   const pool = new pg.Pool({ connectionString: databaseUrl });
   let app: Awaited<ReturnType<typeof buildApp>>;
+  let account: TestAccount;
+  const inject = authenticatedInject(
+    () => app,
+    () => account,
+  );
   let tripId: string;
 
   beforeAll(async () => {
     if (databaseUrl) await migrate(databaseUrl);
     app = await buildApp({
-      config,
+      config: testConfig,
       database: pool,
       tripRepository: new PostgresTripRepository(pool),
     });
+    account = await registerAccount(app);
   });
   beforeEach(async () => {
     await pool.query('DELETE FROM trips');
-    const started = await app.inject({
+    const started = await inject({
       method: 'POST',
       url: '/api/v1/trips',
       payload: { firstLocation: initial },
@@ -65,7 +67,7 @@ suite('location ingestion route', () => {
   it('persists plausible points, rejects an outlier and returns exact snapshot values', async () => {
     const accepted = sample('70000000-0000-4000-8000-000000000002', 20, 0.001);
     const rejected = sample('70000000-0000-4000-8000-000000000003', 21, 0.1);
-    const response = await app.inject({
+    const response = await inject({
       method: 'POST',
       url: `/api/v1/trips/${tripId}/locations`,
       payload: { locations: [accepted, rejected] },
@@ -109,7 +111,7 @@ suite('location ingestion route', () => {
       output += chunk.toString();
     });
     const loggerApp = await buildApp({
-      config: { ...config, NODE_ENV: 'development' },
+      config: { ...testConfig, NODE_ENV: 'development' },
       database: pool,
       tripRepository: new PostgresTripRepository(pool),
       loggerStream: stream,
@@ -126,6 +128,7 @@ suite('location ingestion route', () => {
         await loggerApp.inject({
           method: 'POST',
           url: `/api/v1/trips/${tripId}/locations`,
+          headers: account.headers,
           payload: { locations: [accepted, speedOutlier] },
         })
       ).statusCode,
@@ -135,6 +138,7 @@ suite('location ingestion route', () => {
         await loggerApp.inject({
           method: 'POST',
           url: `/api/v1/trips/${tripId}/locations`,
+          headers: account.headers,
           payload: { locations: [lowAccuracy] },
         })
       ).statusCode,
@@ -174,12 +178,12 @@ suite('location ingestion route', () => {
 
   it('treats an identical replay as success without another row', async () => {
     const next = sample('70000000-0000-4000-8000-000000000004', 20, 0.001);
-    await app.inject({
+    await inject({
       method: 'POST',
       url: `/api/v1/trips/${tripId}/locations`,
       payload: { locations: [next] },
     });
-    const replay = await app.inject({
+    const replay = await inject({
       method: 'POST',
       url: `/api/v1/trips/${tripId}/locations`,
       payload: { locations: [next] },
@@ -196,11 +200,30 @@ suite('location ingestion route', () => {
     ).toBe(2);
   });
 
+  it('accepts a replay whose timestamp is the same instant written differently', async () => {
+    // The Android uploader and the WebView serialise the same fix from different runtimes.
+    const replay = await inject({
+      method: 'POST',
+      url: `/api/v1/trips/${tripId}/locations`,
+      payload: { locations: [{ ...initial, recordedAt: '2026-08-10T07:00:00.000-03:00' }] },
+    });
+    expect(replay.statusCode).toBe(200);
+    expect(replay.json()).toMatchObject({
+      acceptedClientPointIds: [initial.clientPointId],
+      rejectedClientPointIds: [],
+    });
+    expect(
+      Number(
+        (await pool.query<{ count: string }>('SELECT count(*) FROM trip_locations')).rows[0]?.count,
+      ),
+    ).toBe(1);
+  });
+
   it.each([
     ['divergent duplicate', [{ ...initial, longitude: 0.001 }]],
     ['out-of-order point', [sample('70000000-0000-4000-8000-000000000005', -1, 0.001)]],
   ])('rejects %s with 409 and no mutation', async (_name, locations) => {
-    const response = await app.inject({
+    const response = await inject({
       method: 'POST',
       url: `/api/v1/trips/${tripId}/locations`,
       payload: { locations },
@@ -220,7 +243,7 @@ suite('location ingestion route', () => {
       [tripId],
     );
     for (const id of [tripId, 'ffffffff-ffff-4fff-8fff-ffffffffffff']) {
-      const response = await app.inject({
+      const response = await inject({
         method: 'POST',
         url: `/api/v1/trips/${id}/locations`,
         payload: { locations: [sample(crypto.randomUUID(), 20, 0.001)] },
@@ -234,12 +257,12 @@ suite('location ingestion route', () => {
     const oversized = Array.from({ length: 101 }, (_, index) =>
       sample(crypto.randomUUID(), index + 1, index / 100_000),
     );
-    const tooLarge = await app.inject({
+    const tooLarge = await inject({
       method: 'POST',
       url: `/api/v1/trips/${tripId}/locations`,
       payload: { locations: oversized },
     });
-    const invalid = await app.inject({
+    const invalid = await inject({
       method: 'POST',
       url: `/api/v1/trips/${tripId}/locations`,
       payload: { locations: [{ ...sample(crypto.randomUUID(), 20, 0.001), latitude: 91 }] },

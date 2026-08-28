@@ -1,22 +1,18 @@
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Environment } from '../../src/config/environment.js';
 import { migrate } from '../../src/infrastructure/database/migrate.js';
 import { PostgresTripRepository } from '../../src/infrastructure/repositories/postgres-trip-repository.js';
 import { buildApp } from '../../src/presentation/http/app.js';
+import {
+  authenticatedInject,
+  registerAccount,
+  testConfig,
+  type TestAccount,
+} from './support/authenticated.js';
 
 const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 const suite = databaseUrl ? describe : describe.skip;
-const config: Environment = {
-  NODE_ENV: 'test',
-  API_HOST: '0.0.0.0',
-  API_PORT: 3000,
-  API_CORS_ORIGIN: 'http://localhost:4310',
-  DATABASE_URL: databaseUrl ?? 'postgresql://invalid',
-  API_RATE_LIMIT_MAX: 100,
-  API_RATE_LIMIT_WINDOW_MS: 60_000,
-};
 const firstLocation = {
   clientPointId: '60000000-0000-4000-8000-000000000001',
   latitude: -3.7,
@@ -30,14 +26,20 @@ const firstLocation = {
 suite('trip start and active routes', () => {
   const pool = new pg.Pool({ connectionString: databaseUrl });
   let app: Awaited<ReturnType<typeof buildApp>>;
+  let account: TestAccount;
+  const inject = authenticatedInject(
+    () => app,
+    () => account,
+  );
 
   beforeAll(async () => {
     if (databaseUrl) await migrate(databaseUrl);
     app = await buildApp({
-      config,
+      config: testConfig,
       database: pool,
       tripRepository: new PostgresTripRepository(pool),
     });
+    account = await registerAccount(app);
   });
   beforeEach(async () => pool.query('DELETE FROM trips'));
   afterAll(async () => {
@@ -47,7 +49,7 @@ suite('trip start and active routes', () => {
   });
 
   it('starts atomically with the exact first real point', async () => {
-    const response = await app.inject({
+    const response = await inject({
       method: 'POST',
       url: '/api/v1/trips',
       payload: {
@@ -77,7 +79,7 @@ suite('trip start and active routes', () => {
 
   it('starts with a coarse reading without adding it to the accepted route', async () => {
     const coarseLocation = { ...firstLocation, accuracyM: 5_000 };
-    const response = await app.inject({
+    const response = await inject({
       method: 'POST',
       url: '/api/v1/trips',
       payload: {
@@ -114,7 +116,7 @@ suite('trip start and active routes', () => {
 
   it('persists a user-facing destination address without requiring destination coordinates', async () => {
     const destination = { label: 'Praia do Futuro, Fortaleza - CE' };
-    const response = await app.inject({
+    const response = await inject({
       method: 'POST',
       url: '/api/v1/trips',
       payload: { destination, firstLocation },
@@ -134,19 +136,15 @@ suite('trip start and active routes', () => {
       destination_label: destination.label,
       destination_is_null: true,
     });
-    expect((await app.inject({ method: 'GET', url: '/api/v1/trips/active' })).json()).toMatchObject(
-      {
-        tripId: response.json<{ tripId: string }>().tripId,
-      },
-    );
+    expect((await inject({ method: 'GET', url: '/api/v1/trips/active' })).json()).toMatchObject({
+      tripId: response.json<{ tripId: string }>().tripId,
+    });
   });
 
   it('returns a stable conflict for a second active trip', async () => {
     const payload = { firstLocation };
-    expect((await app.inject({ method: 'POST', url: '/api/v1/trips', payload })).statusCode).toBe(
-      201,
-    );
-    const response = await app.inject({
+    expect((await inject({ method: 'POST', url: '/api/v1/trips', payload })).statusCode).toBe(201);
+    const response = await inject({
       method: 'POST',
       url: '/api/v1/trips',
       payload: {
@@ -166,7 +164,7 @@ suite('trip start and active routes', () => {
   });
 
   it('rejects invalid initial coordinates without creating a trip', async () => {
-    const response = await app.inject({
+    const response = await inject({
       method: 'POST',
       url: '/api/v1/trips',
       payload: {
@@ -183,9 +181,9 @@ suite('trip start and active routes', () => {
   });
 
   it('returns 204 without an active trip and 200 with its persisted snapshot', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/v1/trips/active' })).statusCode).toBe(204);
-    await app.inject({ method: 'POST', url: '/api/v1/trips', payload: { firstLocation } });
-    const response = await app.inject({ method: 'GET', url: '/api/v1/trips/active' });
+    expect((await inject({ method: 'GET', url: '/api/v1/trips/active' })).statusCode).toBe(204);
+    await inject({ method: 'POST', url: '/api/v1/trips', payload: { firstLocation } });
+    const response = await inject({ method: 'GET', url: '/api/v1/trips/active' });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({
       status: 'ACTIVE',

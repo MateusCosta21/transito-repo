@@ -2,7 +2,7 @@ import type { Destination, TripDetail, TripMetrics } from '@trip/shared';
 
 import { toTripDetail } from './finish-trip.js';
 import { TripOperationError } from './start-trip.js';
-import { DEMO_USER_ID, type TripRepository } from './trip-repository.js';
+import type { TripRepository } from './trip-repository.js';
 
 export interface TripHistoryItem {
   tripId: string;
@@ -39,12 +39,12 @@ function assertValidCursor(cursor: string): void {
 export class ListTripsService {
   constructor(private readonly repository: TripRepository) {}
 
-  async execute(options: {
-    limit: number;
-    cursor?: string | undefined;
-  }): Promise<TripHistoryResponse> {
+  async execute(
+    userId: string,
+    options: { limit: number; cursor?: string | undefined },
+  ): Promise<TripHistoryResponse> {
     if (options.cursor) assertValidCursor(options.cursor);
-    const page = await this.repository.listFinished(DEMO_USER_ID, options);
+    const page = await this.repository.listFinished(userId, options);
     return {
       items: page.items.map((trip) => ({
         tripId: trip.tripId,
@@ -62,9 +62,13 @@ export class ListTripsService {
 export class GetTripDetailService {
   constructor(private readonly repository: TripRepository) {}
 
-  async execute(tripId: string): Promise<TripDetail> {
+  async execute(userId: string, tripId: string): Promise<TripDetail> {
     const detail = await this.repository.getDetail(tripId);
-    if (!detail) throw new TripOperationError(404, 'TRIP_NOT_FOUND', 'Viagem não encontrada.');
+    // Another account's trip is reported missing rather than forbidden: a 403 would confirm
+    // the id exists.
+    if (!detail || detail.userId !== userId) {
+      throw new TripOperationError(404, 'TRIP_NOT_FOUND', 'Viagem não encontrada.');
+    }
     return toTripDetail(detail);
   }
 }
