@@ -1,8 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { AppShell } from './AppShell.js';
+import { useSession } from '../features/auth/useSession.js';
 import {
   ActiveTripPage,
+  AuthPage,
   HomePage,
   SettingsPage,
   StartTripPage,
@@ -11,6 +13,16 @@ import {
 } from './pages.js';
 
 export function App() {
+  const session = useSession();
+  // Signed out, every route is the sign-in screen: there is nothing in this app that is
+  // not somebody's trip data.
+  if (!session) {
+    return (
+      <Routes>
+        <Route path="*" element={<AuthPage />} />
+      </Routes>
+    );
+  }
   return (
     <Routes>
       <Route element={<AppShell />}>

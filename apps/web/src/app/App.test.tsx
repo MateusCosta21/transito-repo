@@ -1,9 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from './App.js';
+import { clearSession, storeSession } from '../features/auth/session.js';
+
+const account = {
+  userId: '30000000-0000-4000-8000-000000000001',
+  email: 'piloto@exemplo.test',
+  displayName: 'Mateus',
+};
 
 function renderApp(path: string) {
   const fetcher = vi
@@ -21,6 +28,9 @@ function renderApp(path: string) {
 }
 
 describe('application routes', () => {
+  beforeEach(() => storeSession({ token: 'token-de-teste', account }));
+  afterEach(() => clearSession());
+
   it.each([
     ['/', 'Olá, Mateus.'],
     ['/start', 'Preparar viagem'],
@@ -41,5 +51,22 @@ describe('application routes', () => {
     );
     expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Viagens' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('shows only the sign-in screen while signed out', () => {
+    clearSession();
+
+    renderApp('/trips');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
+    expect(screen.queryByRole('navigation', { name: 'Navegação principal' })).toBeNull();
+  });
+
+  it('greets the signed-in account by its own name', () => {
+    storeSession({ token: 'token-de-teste', account: { ...account, displayName: 'Ana' } });
+
+    renderApp('/');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Olá, Ana.' })).toBeVisible();
   });
 });
