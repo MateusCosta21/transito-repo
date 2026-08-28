@@ -1,15 +1,18 @@
-import type { TripMetrics } from '@trip/shared';
+import type { FuelEstimate, TripMetrics } from '@trip/shared';
 
 export interface TripSummaryFacts {
   metrics: TripMetrics;
   originLabel?: string | null;
   destinationLabel?: string | null;
   maximumAltitudeM?: number | null;
+  fuel?: FuelEstimate | null;
 }
 
 export interface GeneratedTripSummary {
   generator: 'deterministic-v1';
   content: string;
+  narrative?: string | null;
+  narrativeModel?: string | null;
 }
 
 export interface TripSummaryGenerator {
@@ -34,6 +37,12 @@ function duration(milliseconds: number): string {
   return remainingMinutes === 0 ? `${hours} h` : `${hours} h ${remainingMinutes} min`;
 }
 
+function currency(value: number): string {
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+    Math.round(value * 100) / 100,
+  );
+}
+
 function distance(meters: number): string {
   return meters >= 1_000 ? `${decimal(meters / 1_000, 2)} km` : `${decimal(meters, 0)} m`;
 }
@@ -55,12 +64,19 @@ export class DeterministicTripSummaryGenerator implements TripSummaryGenerator {
     sentences.push(
       `Distância de ${distance(metrics.distanceMeters)} em ${duration(metrics.totalDurationMs)}.`,
     );
-    if (metrics.stoppedDurationMs > 0) {
+    // Stopped time and stop count answer different questions: you can stand still for
+    // minutes without ever stopping anywhere. Saying "parado por 7 min, com 0 paradas" in
+    // one breath reads as a contradiction, so the two are only combined when both happened.
+    if (metrics.stoppedDurationMs > 0 && metrics.stopCount > 0) {
       sentences.push(
         `Em movimento por ${duration(metrics.movingDurationMs)} e parado por ${duration(metrics.stoppedDurationMs)}, com ${metrics.stopCount} ${metrics.stopCount === 1 ? 'parada' : 'paradas'}.`,
       );
+    } else if (metrics.stoppedDurationMs > 0) {
+      sentences.push(
+        `Em movimento por ${duration(metrics.movingDurationMs)} e parado por ${duration(metrics.stoppedDurationMs)} em esperas curtas, sem parada longa.`,
+      );
     } else {
-      sentences.push('Nenhuma parada detectada.');
+      sentences.push('Sem tempo parado registrado.');
     }
     if (metrics.averageSpeedMps > 0 || metrics.maximumSpeedMps > 0) {
       sentences.push(
@@ -69,6 +85,13 @@ export class DeterministicTripSummaryGenerator implements TripSummaryGenerator {
     }
     if (facts.maximumAltitudeM !== null && facts.maximumAltitudeM !== undefined) {
       sentences.push(`Altitude máxima registrada de ${decimal(facts.maximumAltitudeM, 1)} m.`);
+    }
+    // Named an estimate in the text itself: every other sentence here reports something
+    // that was measured, and this one does not.
+    if (facts.fuel) {
+      sentences.push(
+        `Consumo estimado de ${decimal(facts.fuel.liters, 2)} L, cerca de ${currency(facts.fuel.cost)}.`,
+      );
     }
 
     return { generator: 'deterministic-v1', content: sentences.join(' ') };
