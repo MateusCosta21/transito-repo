@@ -1,7 +1,9 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
+import { readSession } from '../../features/auth/session.js';
+
 interface NativeBackgroundUploadPlugin {
-  configure(options: { tripId: string; apiBaseUrl: string }): Promise<void>;
+  configure(options: { tripId: string; apiBaseUrl: string; authToken: string }): Promise<void>;
 }
 
 export interface NativeBackgroundUploadGateway {
@@ -16,6 +18,9 @@ const apiBaseUrl =
 export const nativeBackgroundUpload: NativeBackgroundUploadGateway = {
   async configure(tripId) {
     if (!Capacitor.isNativePlatform()) return;
-    await NativeBackgroundUpload.configure({ tripId, apiBaseUrl });
+    // The plugin uploads from outside the WebView and cannot read the session itself.
+    const authToken = readSession()?.token;
+    if (!authToken) throw new Error('Sem sessão para configurar o envio nativo.');
+    await NativeBackgroundUpload.configure({ tripId, apiBaseUrl, authToken });
   },
 };

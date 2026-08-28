@@ -15,10 +15,12 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONArray;
@@ -29,12 +31,16 @@ public class NativeBackgroundUploadPlugin extends Plugin {
     private static final String LOCATION_ACTION = "com.capgo.capacitor_background_geolocation.broadcast";
     private static final String PREFERENCES = "native-trip-upload";
     private static final String PENDING = "pending";
+    private static final String TIMESTAMP_PATTERN = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'";
     private final Object queueLock = new Object();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private BroadcastReceiver receiver;
     private SharedPreferences preferences;
     private volatile String tripId;
     private volatile String apiBaseUrl;
+    // The upload runs outside the WebView, so it carries its own copy of the session
+    // token: nothing it sends goes through the bridge that holds the browser's storage.
+    private volatile String authorization;
 
     @Override
     public void load() {
@@ -56,12 +62,20 @@ public class NativeBackgroundUploadPlugin extends Plugin {
     public void configure(PluginCall call) {
         String requestedTripId = call.getString("tripId");
         String requestedApiBaseUrl = call.getString("apiBaseUrl");
-        if (requestedTripId == null || requestedApiBaseUrl == null || !requestedApiBaseUrl.startsWith("https://")) {
-            call.reject("Trip and HTTPS API URL are required");
+        String requestedToken = call.getString("authToken");
+        if (
+            requestedTripId == null ||
+            requestedApiBaseUrl == null ||
+            !requestedApiBaseUrl.startsWith("https://") ||
+            requestedToken == null ||
+            requestedToken.isEmpty()
+        ) {
+            call.reject("Trip, HTTPS API URL and session token are required");
             return;
         }
         tripId = requestedTripId;
         apiBaseUrl = requestedApiBaseUrl.replaceAll("/+$", "");
+        authorization = "Bearer " + requestedToken;
         executor.execute(this::flush);
         call.resolve();
     }
@@ -73,7 +87,7 @@ public class NativeBackgroundUploadPlugin extends Plugin {
             point.put("clientPointId", clientPointId(location.getTime()));
             point.put("latitude", location.getLatitude());
             point.put("longitude", location.getLongitude());
-            point.put("recordedAt", Instant.ofEpochMilli(location.getTime()).toString());
+            point.put("recordedAt", timestamp(location.getTime()));
             point.put("accuracyM", location.getAccuracy());
             if (location.hasSpeed()) point.put("speedMps", location.getSpeed());
             if (location.hasAltitude()) point.put("altitudeM", location.getAltitude());
@@ -87,7 +101,8 @@ public class NativeBackgroundUploadPlugin extends Plugin {
 
     private void flush() {
         String currentApiBaseUrl = apiBaseUrl;
-        if (currentApiBaseUrl == null) return;
+        String currentAuthorization = authorization;
+        if (currentApiBaseUrl == null || currentAuthorization == null) return;
         JSONArray batch;
         synchronized (queueLock) {
             JSONArray all = pending();
@@ -120,12 +135,15 @@ public class NativeBackgroundUploadPlugin extends Plugin {
             connection.setRequestMethod("POST");
             connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("Authorization", currentAuthorization);
             connection.setDoOutput(true);
             try (OutputStream output = connection.getOutputStream()) {
                 output.write(payload.toString().getBytes(StandardCharsets.UTF_8));
             }
             int status = connection.getResponseCode();
             connection.disconnect();
+            // 401 means this token will never be accepted again, so the queue is held for a
+            // later configure() with a fresh one rather than discarded.
             if ((status >= 200 && status < 300) || status == 409) remove(sentIds);
         } catch (Exception ignored) {}
     }
@@ -149,6 +167,17 @@ public class NativeBackgroundUploadPlugin extends Plugin {
             preferences.edit().putString(PENDING, remaining.toString()).apply();
         }
         flush();
+    }
+
+    /**
+     * Must match JavaScript's Date.prototype.toISOString() byte for byte: the API compares
+     * recordedAt as a string, so a point serialised differently by the two senders is
+     * rejected as divergent. java.time is unavailable below API 26 without desugaring.
+     */
+    private String timestamp(long time) {
+        SimpleDateFormat format = new SimpleDateFormat(TIMESTAMP_PATTERN, Locale.US);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return format.format(new Date(time));
     }
 
     private String clientPointId(long time) {

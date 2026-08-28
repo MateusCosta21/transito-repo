@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LocationSample, TrackingOptions } from '@trip/shared';
 
 import type { LocalPointQueue } from '../features/trips/local-point-queue.js';
-import type { TripApi } from '../infrastructure/api/trip-api-client.js';
+import { ApiError, type TripApi } from '../infrastructure/api/trip-api-client.js';
 import type {
   LocationProvider,
   LocationWatch,
@@ -23,12 +23,15 @@ vi.mock('../components/TripMap.js', () => ({
   ),
 }));
 
+// Relative to now so the page's stale-trip guard sees a live trip.
+const startedAtMs = Date.now() - 5 * 60_000;
+const at = (offsetMs: number) => new Date(startedAtMs + offsetMs).toISOString();
 const point = {
   id: '1',
   clientPointId: '00000000-0000-4000-8000-000000000001',
   latitude: -3.73,
   longitude: -38.52,
-  recordedAt: '2026-08-10T12:00:00.000Z',
+  recordedAt: at(0),
   accuracyM: 8,
 };
 const base = {
@@ -53,6 +56,7 @@ function setup(
   initialSnapshot = base,
   routeState: { launchWaze?: boolean } | null = null,
   navigateToDestination?: typeof openWaze,
+  supportsBackground = false,
 ) {
   let onSample: ((sample: Omit<typeof point, 'id'>) => void) | undefined;
   const stop = vi.fn().mockResolvedValue(undefined);
@@ -79,14 +83,16 @@ function setup(
   };
   const getActiveTrip = vi.fn().mockResolvedValueOnce(initialSnapshot).mockResolvedValue(refreshed);
   const finishTrip = vi.fn().mockResolvedValue({ ...refreshed, status: 'FINISHED' });
-  const api = { getActiveTrip, finishTrip } as unknown as TripApi;
+  const cancelTrip = vi.fn().mockResolvedValue(undefined);
+  const api = { getActiveTrip, finishTrip, cancelTrip } as unknown as TripApi;
   const enqueue = vi.fn().mockResolvedValue(undefined);
   const flush = vi.fn().mockResolvedValue({ status: 'flushed', acknowledged: 1, pending: 0 });
   const list = vi.fn().mockResolvedValue(pendingSamples);
-  const queue = { enqueue, flush, list } as unknown as LocalPointQueue;
+  const discard = vi.fn().mockResolvedValue(undefined);
+  const queue = { enqueue, flush, list, discard } as unknown as LocalPointQueue;
   const provider = {
-    platform: 'web',
-    supportsBackground: false,
+    platform: supportsBackground ? 'capacitor' : 'web',
+    supportsBackground,
     watch,
   } as unknown as LocationProvider;
   const configureBackgroundUpload = vi.fn().mockResolvedValue(undefined);
@@ -113,6 +119,7 @@ function setup(
             }
           />
           <Route path="/trips/:id" element={<h1>Registro finalizado</h1>} />
+          <Route path="/" element={<h1>Olá, Mateus.</h1>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -124,6 +131,8 @@ function setup(
     enqueue,
     flush,
     finishTrip,
+    cancelTrip,
+    discard,
     getActiveTrip,
     configureBackgroundUpload,
     emit: (value: Omit<typeof point, 'id'>) => onSample?.(value),
@@ -179,7 +188,7 @@ describe('ActiveTripPage', () => {
     const coarse = {
       ...point,
       clientPointId: '00000000-0000-4000-8000-000000000010',
-      recordedAt: '2026-08-10T12:00:10.000Z',
+      recordedAt: at(10_000),
       accuracyM: 5_000,
     };
     delete (coarse as Partial<typeof point>).id;
@@ -190,7 +199,7 @@ describe('ActiveTripPage', () => {
     const precise = {
       ...coarse,
       clientPointId: '00000000-0000-4000-8000-000000000011',
-      recordedAt: '2026-08-10T12:00:20.000Z',
+      recordedAt: at(20_000),
       accuracyM: 8,
     };
     act(() => emit(precise));
@@ -214,7 +223,7 @@ describe('ActiveTripPage', () => {
       ...point,
       clientPointId: '00000000-0000-4000-8000-000000000002',
       latitude: -3.7,
-      recordedAt: '2026-08-10T12:00:10.000Z',
+      recordedAt: at(10_000),
     };
     delete (next as Partial<typeof point>).id;
     act(() => {
@@ -301,7 +310,7 @@ describe('ActiveTripPage', () => {
     const arrival = {
       ...point,
       clientPointId: '00000000-0000-4000-8000-000000000050',
-      recordedAt: '2026-08-10T12:00:10.000Z',
+      recordedAt: at(10_000),
       speedMps: 0,
     };
     delete (arrival as Partial<typeof point>).id;
@@ -327,7 +336,7 @@ describe('ActiveTripPage', () => {
     const rejectedArrival = {
       ...point,
       clientPointId: '00000000-0000-4000-8000-000000000051',
-      recordedAt: '2026-08-10T12:00:10.000Z',
+      recordedAt: at(10_000),
       speedMps: 0,
     };
     delete (rejectedArrival as Partial<typeof point>).id;
@@ -353,5 +362,148 @@ describe('ActiveTripPage', () => {
     expect(screen.getByRole('heading', { name: 'Viagem em andamento' })).toBeVisible();
     localStorage.clear();
     opener.mockRestore();
+  });
+  it('leaves the upload to the native service and never queues points on Android', async () => {
+    const { emit, enqueue, flush, configureBackgroundUpload } = setup(
+      [],
+      base,
+      null,
+      undefined,
+      true,
+    );
+    expect(await screen.findByText('Captura em segundo plano')).toBeVisible();
+    expect(configureBackgroundUpload).toHaveBeenCalledWith(base.tripId);
+    const next = {
+      ...point,
+      clientPointId: '00000000-0000-4000-8000-000000000060',
+      recordedAt: at(10_000),
+    };
+    delete (next as Partial<typeof point>).id;
+    act(() => emit(next));
+    await waitFor(() => expect(screen.getByText('2,5 km')).toBeVisible());
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(flush).not.toHaveBeenCalled();
+  });
+
+  it('finishes on Android from the arrival the native upload already persisted', async () => {
+    storeActiveDestination(base.tripId, {
+      label: 'Destino',
+      latitude: point.latitude,
+      longitude: point.longitude,
+    });
+    const { emit, finishTrip, getActiveTrip } = setup([], base, null, undefined, true);
+    await screen.findByText('1,25 km');
+    const arrival = {
+      ...point,
+      id: 'arrival',
+      clientPointId: '00000000-0000-4000-8000-000000000061',
+      recordedAt: at(10_000),
+      speedMps: 0,
+    };
+    getActiveTrip.mockResolvedValueOnce({
+      ...base,
+      acceptedPoints: [...base.acceptedPoints, arrival],
+    });
+    const watched = { ...point, clientPointId: 'ignored-by-native', recordedAt: at(10_000) };
+    delete (watched as Partial<typeof point>).id;
+    act(() => emit(watched));
+    await screen.findByRole('heading', { name: 'Registro finalizado' });
+    expect(finishTrip).toHaveBeenCalledWith(base.tripId);
+    localStorage.clear();
+  });
+
+  it('refuses to reopen capture on a trip that was left active for hours', async () => {
+    const abandoned = {
+      ...base,
+      startedAt: new Date(startedAtMs - 26 * 60 * 60 * 1_000).toISOString(),
+      acceptedPoints: [
+        { ...point, recordedAt: new Date(startedAtMs - 25 * 60 * 60 * 1_000).toISOString() },
+      ],
+    };
+    const { watch, configureBackgroundUpload, finishTrip } = setup([], abandoned);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esta viagem está aberta desde');
+    expect(watch).not.toHaveBeenCalled();
+    expect(configureBackgroundUpload).not.toHaveBeenCalled();
+    expect(screen.getByText('Captura interrompida')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Abrir destino no Waze' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar viagem' }));
+    await screen.findByRole('heading', { name: 'Registro finalizado' });
+    expect(finishTrip).toHaveBeenCalledWith(base.tripId);
+  });
+  it('discards a trip started by mistake only after an explicit confirmation', async () => {
+    const { cancelTrip, discard } = setup();
+    await screen.findByText('1,25 km');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar viagem' }));
+    expect(screen.getByRole('group', { name: 'Confirmar cancelamento' })).toHaveTextContent(
+      'Não dá para desfazer',
+    );
+    expect(cancelTrip).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar viagem' }));
+
+    await screen.findByRole('heading', { name: 'Olá, Mateus.' });
+    expect(cancelTrip).toHaveBeenCalledWith(base.tripId);
+    expect(discard).toHaveBeenCalledWith(base.tripId);
+  });
+
+  it('keeps the trip untouched when the cancellation is dismissed', async () => {
+    const { cancelTrip } = setup();
+    await screen.findByText('1,25 km');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar viagem' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(cancelTrip).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Cancelar viagem' })).toBeEnabled();
+    expect(screen.getByRole('heading', { name: 'Viagem em andamento' })).toBeVisible();
+  });
+
+  it('keeps the manual finish usable after the automatic finish fails', async () => {
+    storeActiveDestination(base.tripId, {
+      label: 'Destino',
+      latitude: point.latitude,
+      longitude: point.longitude,
+    });
+    const { emit, finishTrip, getActiveTrip } = setup();
+    await screen.findByText('1,25 km');
+    finishTrip.mockRejectedValueOnce(new Error('rede caiu'));
+    const arrival = {
+      ...point,
+      clientPointId: '00000000-0000-4000-8000-000000000070',
+      recordedAt: at(10_000),
+      speedMps: 0,
+    };
+    delete (arrival as Partial<typeof point>).id;
+    getActiveTrip.mockResolvedValueOnce({
+      ...base,
+      acceptedPoints: [...base.acceptedPoints, { ...arrival, id: 'arrival' }],
+    });
+    act(() => emit(arrival));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('finalização automática falhou');
+    const button = screen.getByRole('button', { name: 'Finalizar viagem' });
+    expect(button).toBeEnabled();
+
+    fireEvent.click(button);
+
+    await screen.findByRole('heading', { name: 'Registro finalizado' });
+    expect(finishTrip).toHaveBeenCalledTimes(2);
+    localStorage.clear();
+  });
+
+  it('sends an unfinishable pointless trip to cancellation instead of an endless retry', async () => {
+    const empty = { ...base, acceptedPoints: [] };
+    const { finishTrip } = setup([], empty);
+    await screen.findByRole('button', { name: 'Finalizar viagem' });
+    finishTrip.mockRejectedValueOnce(
+      new ApiError(409, 'TRIP_STATE_CONFLICT', 'A viagem não possui localização.'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar viagem' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Use "Cancelar viagem"');
+    expect(screen.getByRole('button', { name: 'Cancelar viagem' })).toBeEnabled();
   });
 });

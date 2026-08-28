@@ -47,6 +47,11 @@ export class LocalPointQueue {
     }
   }
 
+  /** Drops everything queued for a trip that will never accept points again. */
+  async discard(tripId: string): Promise<void> {
+    await this.remove((await this.list(tripId)).map((sample) => sample.clientPointId));
+  }
+
   async flush(tripId: string, api: TripApi, batchSize = 100): Promise<FlushResult> {
     const all = await this.list(tripId);
     const batch = all.slice(0, batchSize);
@@ -64,9 +69,43 @@ export class LocalPointQueue {
         pending: (await this.list(tripId)).length,
       };
     } catch (error) {
-      const status = error instanceof ApiError && error.status === 409 ? 'conflict' : 'offline';
-      return { status, acknowledged: 0, pending: all.length };
+      if (!(error instanceof ApiError) || error.status !== 409) {
+        return { status: 'offline', acknowledged: 0, pending: all.length };
+      }
+      await this.discardUnacceptable(tripId, batch, api);
+      return { status: 'conflict', acknowledged: 0, pending: (await this.list(tripId)).length };
     }
+  }
+
+  /**
+   * A 409 means the batch can never be accepted as sent, so keeping it would retry the
+   * same head forever and strand every later point behind it. Drop exactly what the API
+   * can no longer take: the whole trip when it is no longer active, otherwise every point
+   * the trip already moved past.
+   */
+  private async discardUnacceptable(
+    tripId: string,
+    batch: LocationSample[],
+    api: TripApi,
+  ): Promise<void> {
+    const active = await Promise.resolve()
+      .then(() => api.getActiveTrip())
+      .catch(() => null);
+    if (!active || active.tripId !== tripId) {
+      await this.remove((await this.list(tripId)).map((sample) => sample.clientPointId));
+      return;
+    }
+    const lastPersisted = active.acceptedPoints.at(-1)?.recordedAt ?? active.startedAt;
+    const frontier = Date.parse(lastPersisted);
+    const superseded = batch.filter((sample) => Date.parse(sample.recordedAt) <= frontier);
+    const head = batch[0];
+    await this.remove(
+      superseded.length > 0
+        ? superseded.map((sample) => sample.clientPointId)
+        : head
+          ? [head.clientPointId]
+          : [],
+    );
   }
 
   private async remove(ids: string[]): Promise<void> {

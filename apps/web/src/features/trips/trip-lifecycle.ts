@@ -39,3 +39,24 @@ export function confirmsArrival(
     distanceMeters(sample, destination) <= 60
   );
 }
+
+/**
+ * A live trip receives a point every few seconds, so a longer silence means capture died
+ * with the trip still open. Reopening such a trip would append today's route to it and,
+ * because only one trip can be active, would also block every new trip.
+ */
+export const STALE_TRIP_SILENCE_MS = 3 * 60 * 60 * 1_000;
+
+export function lastActivityAt(trip: {
+  startedAt: string;
+  acceptedPoints: readonly { recordedAt: string }[];
+}): string {
+  return trip.acceptedPoints.at(-1)?.recordedAt ?? trip.startedAt;
+}
+
+export function isStaleTrip(
+  trip: { startedAt: string; acceptedPoints: readonly { recordedAt: string }[] },
+  now = Date.now(),
+): boolean {
+  return now - Date.parse(lastActivityAt(trip)) > STALE_TRIP_SILENCE_MS;
+}

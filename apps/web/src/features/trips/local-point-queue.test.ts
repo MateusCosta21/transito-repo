@@ -96,20 +96,78 @@ describe('LocalPointQueue', () => {
     expect(recordLocations).toHaveBeenNthCalledWith(2, tripId, [point]);
   });
 
-  it('pauses without deleting data on a trip state conflict', async () => {
+  it('drops the whole queue when the conflicting trip is no longer active', async () => {
     const queue = new LocalPointQueue('trip-point-queue-test');
-    const point = sample('00000000-0000-4000-8000-000000000001', 10);
-    await queue.enqueue(tripId, point);
+    await queue.enqueue(tripId, sample('00000000-0000-4000-8000-000000000001', 10));
+    await queue.enqueue(tripId, sample('00000000-0000-4000-8000-000000000002', 20));
     const api = {
       recordLocations: vi
         .fn()
         .mockRejectedValue(new ApiError(409, 'TRIP_STATE_CONFLICT', 'finalizada')),
+      getActiveTrip: vi.fn().mockResolvedValue(null),
     } as unknown as TripApi;
+    await expect(queue.flush(tripId, api)).resolves.toEqual({
+      status: 'conflict',
+      acknowledged: 0,
+      pending: 0,
+    });
+    await expect(queue.list(tripId)).resolves.toEqual([]);
+  });
+
+  it('drops only the points the active trip already moved past so the queue drains', async () => {
+    const queue = new LocalPointQueue('trip-point-queue-test');
+    const stranded = sample('00000000-0000-4000-8000-000000000001', 10);
+    const usable = sample('00000000-0000-4000-8000-000000000002', 40);
+    await queue.enqueue(tripId, stranded);
+    await queue.enqueue(tripId, usable);
+    const recordLocations = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(409, 'TRIP_STATE_CONFLICT', 'ordem inválida'))
+      .mockResolvedValue({
+        acceptedClientPointIds: [usable.clientPointId],
+        rejectedClientPointIds: [],
+        snapshot,
+      } satisfies RecordLocationsResponse);
+    const api = {
+      recordLocations,
+      getActiveTrip: vi.fn().mockResolvedValue({
+        ...snapshot,
+        acceptedPoints: [{ ...sample('00000000-0000-4000-8000-000000000009', 30), id: '9' }],
+      }),
+    } as unknown as TripApi;
+
     await expect(queue.flush(tripId, api)).resolves.toEqual({
       status: 'conflict',
       acknowledged: 0,
       pending: 1,
     });
-    await expect(queue.list(tripId)).resolves.toEqual([point]);
+    await expect(queue.list(tripId)).resolves.toEqual([usable]);
+    await expect(queue.flush(tripId, api)).resolves.toEqual({
+      status: 'flushed',
+      acknowledged: 1,
+      pending: 0,
+    });
+    expect(recordLocations).toHaveBeenNthCalledWith(2, tripId, [usable]);
+  });
+
+  it('discards the conflicting head when nothing else explains the rejection', async () => {
+    const queue = new LocalPointQueue('trip-point-queue-test');
+    const head = sample('00000000-0000-4000-8000-000000000001', 10);
+    const rest = sample('00000000-0000-4000-8000-000000000002', 20);
+    await queue.enqueue(tripId, head);
+    await queue.enqueue(tripId, rest);
+    const api = {
+      recordLocations: vi
+        .fn()
+        .mockRejectedValue(new ApiError(409, 'TRIP_STATE_CONFLICT', 'dados divergentes')),
+      getActiveTrip: vi.fn().mockResolvedValue(snapshot),
+    } as unknown as TripApi;
+
+    await expect(queue.flush(tripId, api)).resolves.toEqual({
+      status: 'conflict',
+      acknowledged: 0,
+      pending: 1,
+    });
+    await expect(queue.list(tripId)).resolves.toEqual([rest]);
   });
 });
