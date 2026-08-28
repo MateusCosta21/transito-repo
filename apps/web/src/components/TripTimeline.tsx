@@ -9,6 +9,14 @@ interface Event {
 const time = (value: string) =>
   new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(value));
 
+/** Seconds matter for a traffic light; minutes are the wrong unit below a minute. */
+const duration = (milliseconds: number): string => {
+  const seconds = Math.round(milliseconds / 1_000);
+  if (seconds < 90) return `${seconds} s`;
+  const minutes = Math.round(seconds / 60);
+  return `${minutes} min`;
+};
+
 export function TripTimeline({ trip }: { trip: TripDetail }) {
   const events: Event[] = [
     {
@@ -21,11 +29,22 @@ export function TripTimeline({ trip }: { trip: TripDetail }) {
   [...trip.stops]
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
     .forEach((stop) => {
+      // A stop was long enough to be somewhere you went; a pause is the drive itself —
+      // a light, a queue — so it gets one line rather than a stop-and-resume pair.
+      if (stop.kind === 'PAUSE') {
+        events.push({
+          key: `${stop.id}-pause`,
+          at: stop.startedAt,
+          title: 'Parado no trânsito',
+          detail: duration(stop.durationMs),
+        });
+        return;
+      }
       events.push({
         key: `${stop.id}-stop`,
         at: stop.startedAt,
         title: 'Parada',
-        detail: `${Math.round(stop.durationMs / 60_000)} minutos`,
+        detail: duration(stop.durationMs),
       });
       events.push({
         key: `${stop.id}-resume`,

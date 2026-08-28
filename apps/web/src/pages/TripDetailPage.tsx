@@ -14,6 +14,7 @@ const metricDuration = (milliseconds: number) => {
 };
 const number = (value: number, digits = 1) =>
   new Intl.NumberFormat('pt-BR', { maximumFractionDigits: digits }).format(value);
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export function TripDetailPage({ api = tripApi }: { api?: TripApi }) {
   const { id = '' } = useParams();
@@ -55,6 +56,32 @@ export function TripDetailPage({ api = tripApi }: { api?: TripApi }) {
           <p className="eyebrow">Resumo da estrada</p>
           <h2>O percurso, sem invenções</h2>
           <p>{trip.summary.content}</p>
+          {trip.summary.narrative ? (
+            <div className="trip-narrative">
+              <p>{trip.summary.narrative}</p>
+              <p className="field-note">
+                Nota escrita por IA a partir dos números acima, que são medidos. Ela não pode citar
+                valor que não tenha recebido — se citasse, seria descartada.
+              </p>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+      {trip.fuel ? (
+        <section className="fuel-estimate" aria-label="Combustível estimado">
+          <p className="eyebrow">Combustível</p>
+          <div className="fuel-headline">
+            <strong>{currency.format(trip.fuel.cost)}</strong>
+            <span>{number(trip.fuel.liters, 2)} litros</span>
+          </div>
+          <p className="field-note">
+            Estimativa a partir da distância e do tempo registrados, ao preço de{' '}
+            {currency.format(trip.fuel.fuelPricePerLiter)} por litro vigente na finalização.
+            {trip.fuel.idleLiters > 0
+              ? ` Inclui ${number(trip.fuel.idleLiters, 2)} litro(s) queimados em ${metricDuration(trip.fuel.idleDurationMs)} parado.`
+              : ''}{' '}
+            Nenhum sensor mede consumo: o número vale o quanto os dados do seu carro valem.
+          </p>
         </section>
       ) : null}
       <section className="detail-metrics" aria-label="Métricas finais">
@@ -94,7 +121,7 @@ export function TripDetailPage({ api = tripApi }: { api?: TripApi }) {
       <TripMap
         finished
         points={trip.acceptedPoints}
-        stops={trip.stops}
+        stops={trip.stops.filter((stop) => stop.kind === 'STOP')}
         onTileError={() => setMapFailed(true)}
       />
       {mapFailed ? (

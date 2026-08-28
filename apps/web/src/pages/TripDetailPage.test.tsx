@@ -72,11 +72,31 @@ const trip = {
       startedAt: '2026-08-10T12:20:00.000Z',
       endedAt: '2026-08-10T12:30:00.000Z',
       durationMs: 600_000,
+      kind: 'STOP' as const,
+    },
+    {
+      id: '20000000-0000-4000-8000-000000000002',
+      sequence: 1,
+      latitude: -3.68,
+      longitude: -38.65,
+      startedAt: '2026-08-10T12:40:00.000Z',
+      endedAt: '2026-08-10T12:41:10.000Z',
+      durationMs: 70_000,
+      kind: 'PAUSE' as const,
     },
   ],
   summary: {
     generator: 'deterministic-v1' as const,
     content: 'De Fortaleza a Cumbuco, foram 12,5 km em uma hora.',
+    narrative: 'Você ficou 10 min parado nesse trajeto, um sexto do tempo.',
+    narrativeModel: 'claude-opus-5',
+  },
+  fuel: {
+    liters: 1.42,
+    cost: 8.79,
+    idleLiters: 0.13,
+    idleDurationMs: 600_000,
+    fuelPricePerLiter: 6.19,
   },
 };
 
@@ -160,5 +180,52 @@ describe('TripDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Falhar mapa' }));
     expect(screen.getByRole('status')).toHaveTextContent('Mapa indisponível');
     expect(screen.getByText(trip.summary.content)).toBeVisible();
+  });
+
+  it('shows the frozen fuel cost with the price it was charged at', async () => {
+    setup(vi.fn().mockResolvedValue(trip));
+
+    const fuel = await screen.findByRole('region', { name: 'Combustível estimado' });
+
+    expect(fuel).toHaveTextContent('R$ 8,79');
+    expect(fuel).toHaveTextContent('1,42 litros');
+    expect(fuel).toHaveTextContent(/R\$\s*6,19 por litro vigente na finalização/);
+    expect(fuel).toHaveTextContent('00:10:00 parado');
+    expect(fuel).toHaveTextContent(/Nenhum sensor mede consumo/);
+  });
+
+  it('omits the fuel section for a trip finished without a vehicle profile', async () => {
+    setup(vi.fn().mockResolvedValue({ ...trip, fuel: null }));
+
+    await screen.findByRole('region', { name: 'Métricas finais' });
+    expect(screen.queryByRole('region', { name: 'Combustível estimado' })).toBeNull();
+  });
+
+  it('shows the generated note as generated, beside the factual summary', async () => {
+    setup(vi.fn().mockResolvedValue(trip));
+
+    const summary = await screen.findByText(/De Fortaleza a Cumbuco/);
+
+    expect(summary).toBeVisible();
+    expect(screen.getByText(/Você ficou 10 min parado/)).toBeVisible();
+    expect(screen.getByText(/Nota escrita por IA/)).toBeVisible();
+  });
+
+  it('shows only the factual summary when no note was generated', async () => {
+    setup(vi.fn().mockResolvedValue({ ...trip, summary: { ...trip.summary, narrative: null } }));
+
+    expect(await screen.findByText(/De Fortaleza a Cumbuco/)).toBeVisible();
+    expect(screen.queryByText(/Nota escrita por IA/)).toBeNull();
+  });
+
+  it('puts short waits on the timeline and keeps them off the map', async () => {
+    setup(vi.fn().mockResolvedValue(trip));
+
+    const timeline = await screen.findByRole('list');
+
+    expect(timeline).toHaveTextContent('Parado no trânsito');
+    expect(timeline).toHaveTextContent('70 s');
+    // The map marks places; a light is not one.
+    expect(screen.getByTestId('detail-map')).toHaveAttribute('data-stops', '1');
   });
 });
