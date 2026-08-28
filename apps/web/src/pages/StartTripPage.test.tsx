@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError, type TripApi } from '../infrastructure/api/trip-api-client.js';
 import type { LocationProvider } from '../infrastructure/location/location-provider.js';
@@ -81,6 +81,8 @@ function fillDestination() {
 }
 
 describe('StartTripPage', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('gets a real sample before sending the exact start payload', async () => {
     const { startTrip, getCurrentPosition } = setup();
     fillDestination();
@@ -170,6 +172,7 @@ describe('StartTripPage', () => {
     };
     const resolver = {
       resolve: vi.fn().mockResolvedValue(destination),
+      suggest: vi.fn().mockResolvedValue([]),
     };
     const { startTrip } = setup(
       {},
@@ -195,6 +198,7 @@ describe('StartTripPage', () => {
   it('blocks the native handoff when notification permission is denied', async () => {
     const resolver = {
       resolve: vi.fn().mockResolvedValue({ label: 'Praia do Futuro, Fortaleza - CE' }),
+      suggest: vi.fn().mockResolvedValue([]),
     };
     const { startTrip } = setup(
       {},
@@ -264,5 +268,65 @@ describe('StartTripPage', () => {
     expect(screen.queryByText(/latitude|longitude/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Começar registro' }));
     await waitFor(() => expect(startTrip).not.toHaveBeenCalled());
+  });
+
+  it('suggests addresses once typing settles and reuses the picked coordinates', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const suggest = vi.fn().mockResolvedValue([
+      { label: 'Av. Beira Mar, 1000 - Meireles, Fortaleza', latitude: -3.72, longitude: -38.49 },
+      { label: 'Av. Beira Mar, 2000 - Mucuripe, Fortaleza', latitude: -3.72, longitude: -38.47 },
+    ]);
+    const resolve = vi.fn();
+    const { startTrip } = setup(
+      {},
+      { platform: 'capacitor', supportsBackground: true },
+      { resolver: { resolve, suggest } },
+    );
+
+    fireEvent.change(screen.getByLabelText('Para onde você vai?'), {
+      target: { value: 'Beira Mar' },
+    });
+    await act(() => {
+      vi.advanceTimersByTime(400);
+      return Promise.resolve();
+    });
+
+    expect(suggest).toHaveBeenCalledWith('Beira Mar');
+    const options = await screen.findAllByRole('option');
+    expect(options).toHaveLength(2);
+
+    fireEvent.click(options[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Waze' }));
+
+    await waitFor(() => expect(startTrip).toHaveBeenCalled());
+    // The suggestion already carried coordinates, so no second lookup was needed.
+    expect(resolve).not.toHaveBeenCalled();
+    const payload = startTrip.mock.calls[0]?.[0] as { destination: unknown };
+    expect(payload.destination).toEqual({
+      label: 'Av. Beira Mar, 1000 - Meireles, Fortaleza',
+      latitude: -3.72,
+      longitude: -38.49,
+    });
+  });
+
+  it('asks for nothing while the query is too short to mean anything', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const suggest = vi.fn().mockResolvedValue([]);
+    setup(
+      {},
+      { platform: 'capacitor', supportsBackground: true },
+      {
+        resolver: { resolve: vi.fn(), suggest },
+      },
+    );
+
+    fireEvent.change(screen.getByLabelText('Para onde você vai?'), { target: { value: 'Bei' } });
+    await act(() => {
+      vi.advanceTimersByTime(400);
+      return Promise.resolve();
+    });
+
+    expect(suggest).not.toHaveBeenCalled();
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 });

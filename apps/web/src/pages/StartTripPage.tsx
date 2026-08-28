@@ -1,9 +1,14 @@
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 
 import { PageIntro } from '../components/PageIntro.js';
-import { useActiveTrip, useStartTrip } from '../features/trips/queries.js';
+import { useActiveTrip, useStartTrip, useTripHistory } from '../features/trips/queries.js';
+import {
+  hasCoordinates,
+  matchDestinations,
+  pastDestinations,
+} from '../features/trips/destination-history.js';
 import { ApiError, tripApi, type TripApi } from '../infrastructure/api/trip-api-client.js';
 import { createLocationProvider } from '../infrastructure/location/index.js';
 import {
@@ -14,6 +19,7 @@ import { storeActiveDestination } from '../features/trips/waze.js';
 import {
   destinationResolver,
   type DestinationResolver,
+  type DestinationSuggestion,
 } from '../infrastructure/location/destination-resolver.js';
 
 const trackingOptions = {
@@ -38,8 +44,43 @@ export function StartTripPage({
   const navigate = useNavigate();
   const active = useActiveTrip(api);
   const mutation = useStartTrip(api);
+  const history = useTripHistory(50, api);
   const [error, setError] = useState('');
   const [locating, setLocating] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [suggestions, setSuggestions] = useState<DestinationSuggestion[]>([]);
+  const [chosen, setChosen] = useState<DestinationSuggestion | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const visited = pastDestinations(history.data?.pages.flatMap((page) => page.items) ?? []);
+  const remembered = chosen?.label === typed ? [] : matchDestinations(visited, typed);
+
+  // Places already driven to answer immediately and offline. The geocoder is only asked
+  // about somewhere new, debounced, because it is a network call per keystroke otherwise —
+  // and it cannot complete a fragment anyway, only resolve something close to an address.
+  useEffect(() => {
+    if (chosen?.label === typed || typed.trim().length < 5) {
+      setSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void resolver.suggest(typed).then((found) => {
+        if (!cancelled) setSuggestions(found);
+      });
+    }, 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [chosen, resolver, typed]);
+
+  const offered = [
+    ...remembered,
+    ...suggestions.filter(
+      (found) => !remembered.some((seen) => seen.label.toLowerCase() === found.label.toLowerCase()),
+    ),
+  ].slice(0, 6);
 
   if (active.data) return <Navigate replace to="/active" />;
 
@@ -52,9 +93,17 @@ export function StartTripPage({
     if (!label) return;
     setLocating(true);
     try {
-      const resolvedDestination = locationProvider.supportsBackground
-        ? resolver.resolve(label)
-        : Promise.resolve({ label });
+      // A picked suggestion already carries its coordinates; only free text needs a lookup.
+      const resolvedDestination =
+        chosen && chosen.label === label && hasCoordinates(chosen)
+          ? Promise.resolve({
+              label: chosen.label,
+              latitude: chosen.latitude,
+              longitude: chosen.longitude,
+            })
+          : locationProvider.supportsBackground
+            ? resolver.resolve(label)
+            : Promise.resolve({ label });
       if ((await locationProvider.requestPermission()) === 'denied') {
         setError(
           locationProvider.supportsBackground
@@ -105,12 +154,40 @@ export function StartTripPage({
         <label>
           Para onde você vai?
           <input
-            name="label"
-            required
+            aria-autocomplete="list"
+            aria-controls="destination-suggestions"
+            aria-expanded={offered.length > 0}
             autoComplete="street-address"
+            name="label"
+            onChange={(event) => setTyped(event.target.value)}
             placeholder="Praia do Futuro, Fortaleza - CE"
+            ref={inputRef}
+            required
+            role="combobox"
+            value={typed}
           />
         </label>
+        {offered.length > 0 ? (
+          <ul className="destination-suggestions" id="destination-suggestions" role="listbox">
+            {offered.map((suggestion) => (
+              <li key={`${suggestion.label}-${suggestion.latitude}`}>
+                <button
+                  onClick={() => {
+                    setTyped(suggestion.label);
+                    setChosen(suggestion);
+                    setSuggestions([]);
+                    inputRef.current?.focus();
+                  }}
+                  role="option"
+                  aria-selected={false}
+                  type="button"
+                >
+                  {suggestion.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <p className="field-note">
           Digite o nome do lugar ou o endereço com cidade. O Waze encontrará a melhor
           correspondência quando você abrir a navegação.
