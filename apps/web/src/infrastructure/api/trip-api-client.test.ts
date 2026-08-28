@@ -110,6 +110,22 @@ describe('TripApiClient', () => {
     );
   });
 
+  it('cancels through a POST that tolerates the empty 204 body', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    const client = new TripApiClient('/api/v1', fetcher);
+
+    await expect(client.cancelTrip(snapshot.tripId)).resolves.toBeUndefined();
+
+    expect(fetcher).toHaveBeenCalledWith(
+      `/api/v1/trips/${snapshot.tripId}/cancel`,
+      expect.objectContaining({
+        method: 'POST',
+        body: '{}',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      }),
+    );
+  });
+
   it('rejects malformed success payloads', async () => {
     const client = new TripApiClient(
       '/api/v1',
@@ -121,5 +137,75 @@ describe('TripApiClient', () => {
       ),
     );
     await expect(client.getActiveTrip()).rejects.toMatchObject({ code: 'DEPENDENCY_UNAVAILABLE' });
+  });
+
+  it('carries the session token on every request', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    const client = new TripApiClient('/api/v1', fetcher, () => 'token-de-teste');
+
+    await client.getActiveTrip();
+
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(url).toBe('/api/v1/trips/active');
+    expect(init?.headers).toMatchObject({ Authorization: 'Bearer token-de-teste' });
+  });
+
+  it('sends no authorization header when signed out', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    const client = new TripApiClient('/api/v1', fetcher, () => null);
+
+    await client.getActiveTrip();
+
+    const init: RequestInit | undefined = fetcher.mock.calls[0]?.[1];
+    expect(Object.keys(init?.headers ?? {})).not.toContain('Authorization');
+  });
+
+  it('drops a token the API rejected instead of retrying it forever', async () => {
+    const onUnauthenticated = vi.fn();
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            code: 'UNAUTHENTICATED',
+            message: 'Faça login para continuar.',
+            requestId: 'req-9',
+          },
+        }),
+        { status: 401, headers: { 'content-type': 'application/json' } },
+      ),
+    );
+    const client = new TripApiClient('/api/v1', fetcher, () => 'token-vencido', onUnauthenticated);
+
+    await expect(client.getActiveTrip()).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+    expect(onUnauthenticated).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a sign-out for a 401 it never sent a token with', async () => {
+    const onUnauthenticated = vi.fn();
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}', { status: 401 }));
+    const client = new TripApiClient('/api/v1', fetcher, () => null, onUnauthenticated);
+
+    await expect(client.getActiveTrip()).rejects.toBeInstanceOf(ApiError);
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+  });
+
+  it('accepts a response carrying a field this build has never heard of', async () => {
+    // The server ships ahead of installed apps. Adding `kind` to stops once made every
+    // build in the wild reject the trip detail outright; unknown keys are dropped now.
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ...snapshot,
+          campoDoFuturo: 'algo que ainda não existe',
+          acceptedPoints: [],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
+
+    const trip = await new TripApiClient('/api/v1', fetcher).getActiveTrip();
+
+    expect(trip?.tripId).toBe(snapshot.tripId);
+    expect(trip).not.toHaveProperty('campoDoFuturo');
   });
 });
