@@ -610,6 +610,92 @@ T22 → T23 → T24 → T25
 **Gate**: Quick Web plus strict check/build and native Android assembly
 **Commit**: `fix(android): upload background points natively`
 
+### T39: Stop the WebView from racing the native uploader
+
+**Status**: Complete
+
+**What**: Make the native plugin the only uploader on Android, serialise `recordedAt` identically in Java and JavaScript, drain the local queue instead of stalling on a 409, and refuse to reopen capture on a trip left active for hours.
+**Where**: native upload plugin, active-trip page, local point queue, trip lifecycle, API duplicate comparison and their tests
+**Depends on**: T38
+**Requirement**: TRIP-03, TRIP-04, TRIP-07, TRIP-13
+**Done when**: Android neither enqueues nor posts points from JavaScript; Java emits the same `.SSS` UTC timestamp as `toISOString()` without `java.time`, which `minSdk 23` lacks; a 409 discards only what the trip can no longer accept so later points still flush; an active trip silent for over three hours shows why capture stayed off and offers finalisation instead of appending today's route to it.
+**Tests**: native-upload/stale-trip page tests, queue drain tests, stale-trip unit tests and a same-instant replay integration test
+**Gate**: Quick Web plus strict check/build and the full API suite against PostGIS
+
+**Evidence**: production trip `3c46f7a5-8dbd-412f-bfee-7bf05efef7f5` stayed `ACTIVE` from 2026-08-12T20:17Z with its last point at 2026-08-12T23:57Z, which blocked every later trip because only one trip may be active per user. `read-trips-routes.test.ts` also carried a pre-T31 `maximumSpeedMps` expectation that no gate had rerun against a database.
+
+### T40: Give a trip an exit that always works
+
+**Status**: Complete
+
+**What**: Add `POST /trips/:id/cancel`, which deletes an active trip and its points, and stop a failed automatic finish from disabling the manual one.
+**Where**: cancel service/route and repository deletion, API client, active-trip page and styles, plus their tests
+**Depends on**: T39
+**Requirement**: TRIP-07, TRIP-13
+**Done when**: cancelling an active trip removes it with its points, frees the single active slot and rescues a trip too imprecise to ever finish; a finished trip and a missing one are refused; the page asks for confirmation before deleting; a failed automatic finish restores the manual button instead of leaving it disabled; a finish refused for lack of points points the user at cancellation.
+**Tests**: cancel route integration tests, client request-shape test, and page tests for confirmation, dismissal, automatic-finish recovery and the pointless-trip message
+**Gate**: Quick Web plus strict check/build and the full API suite against PostGIS
+
+**Evidence**: `FinishTripService` rejects a trip with no accepted location, so a trip opened where GPS was too coarse could never be finished; combined with an automatic finish that left `finishing` set after a rejected request, the only two ways out of a trip were both closed.
+
+### T41: Build the APK without a local Android SDK
+
+**Status**: Complete
+
+**What**: Add a containerised Android toolchain and a build script, and a monitor that proves background capture from outside the phone.
+**Where**: `infra/android/Dockerfile`, `infra/android/build-apk.sh`, `scripts/watch-active-trip.mjs`, root `package.json` and README
+**Depends on**: T40
+**Requirement**: TRIP-03, TRIP-13
+**Done when**: `./infra/android/build-apk.sh` produces `artifacts/diario-de-estrada-<versionName>-debug.apk` with the HTTPS endpoint compiled in and reports its SHA-256, without installing a JDK or the SDK on the host and without leaving root-owned files; `npm run watch:trip` reports whether accepted points keep arriving while the phone stays untouched.
+**Tests**: the build itself is the gate for the toolchain; the monitor was exercised against a local API for every state — first reading, points arriving, stall, finished trip, cancelled trip and an unreachable API
+**Gate**: successful `assembleDebug` in the container plus Quick Web and the API suite
+
+**Evidence**: no JDK, Android SDK or Android Studio exists on this host or on the Windows side, so the native change from T39 could not be verified any other way. `BUILD SUCCESSFUL in 4m 1s` produced `artifacts/diario-de-estrada-1.4-debug.apk`, SHA-256 `6a422aa605dad78177ac0115db83ba2ec23ede11151dfc3f49e37e32a6b67d7a`, `versionCode 5` / `versionName 1.4` per `output-metadata.json`. Unpacking it confirms the production HTTPS endpoint, the T39/T40 strings in the bundle, and `yyyy-MM-dd'T'HH:mm:ss.SSS'Z'` in the plugin's dex with no `java.time` reference left in it.
+
+Four failures shaped the toolchain, each only findable by running it: `npx cap` cannot resolve the Capacitor CLI from the workspace root; the CLI's `os.userInfo()` fails with ENOENT for a UID absent from the container's passwd; AGP 8.7.2 wants build-tools 34.0.0 alongside the compile SDK's, and cannot install it into a read-only SDK; and the Capacitor 7 plugins declare a Java 21 toolchain, which JDK 17 cannot satisfy. Running the monitor for real also surfaced three defects in it — negative point ages, a stall warning on the first reading, and a closing summary that lost its count when the trip ended.
+
+### T42: Estimate fuel from the recorded track
+
+**Status**: Complete
+
+**What**: Add a per-user vehicle profile and estimate litres and cost per trip from the recorded distance and duration, frozen onto the trip at finish.
+**Where**: `fuel-estimate` domain function, migration 002, vehicle-profile service/routes, repository, finish use case, summary generator, API client, settings and trip detail pages
+**Depends on**: T41
+**Requirement**: TRIP-08, TRIP-13
+**Done when**: each segment is charged as idle, urban or highway by its own speed; the estimate and the price it used are stored on the trip so a later price change cannot rewrite history; a trip finished without a profile reports no estimate rather than zero; the settings form round-trips the four constants; the deterministic summary names the figure an estimate.
+**Tests**: domain unit tests per regime and mixed, summary-generator tests, integration tests for profile round-trip, validation, freezing and the price change, plus settings and detail page tests
+**Gate**: Quick Web plus strict check/build and the full API suite against PostGIS
+
+**Evidence**: no sensor reports consumption, so every litre comes from measured distance and duration multiplied by user-supplied constants — the text says "estimado" for that reason. `migrations.test.ts` asserted a hardcoded migration count; it now counts the directory, since that is the same staleness that left `read-trips-routes.test.ts` asserting a pre-T31 value.
+
+### T43: Give every driver an account of their own
+
+**Status**: Complete
+
+**What**: Replace the fixed demo user with real accounts: registration, sign-in, bearer sessions, and ownership checks on every route that touches a trip.
+**Where**: migration 003, `password` domain, authentication service, JWT plugin and guard, auth routes, every trip/vehicle service and route, API client, session store, sign-in page, routing, and the native upload plugin
+**Depends on**: T42
+**Requirement**: TRIP-12, TRIP-13
+**Done when**: every trip and vehicle route rejects a missing, malformed or expired token identically; an account cannot read, finish or cancel another account's trip and is told the trip does not exist; one account's active trip neither blocks nor leaks into another's; the first registration adopts the legacy row so the trips already recorded stay in the history; a wrong password and an unknown address are indistinguishable in shape and in timing; the Android uploader carries the token on its own requests.
+**Tests**: password hashing units, authentication integration suite covering isolation, adoption, duplicate addresses and the identical failures, plus client, sign-in page and routing tests
+**Gate**: Quick Web plus strict check/build and the full API suite against PostGIS
+
+**Evidence**: the schema was already scoped by `user_id`, so the work was threading the caller through four services and guarding the routes, not reshaping the data. The native upload plugin issues its own `HttpURLConnection` requests outside the WebView, so it needs the token passed into `configure()` — missing that would have left background upload silently unauthorised.
+
+### T44: Measure the stopped time, then narrate it
+
+**Status**: Complete
+
+**What**: Count every stationary stretch as stopped time, and add an optional model-written note beside the deterministic summary, discarded automatically when it quotes a figure it was not given.
+**Where**: `segments` domain (shared with the fuel estimate), `trip-narrative` domain, Anthropic narrator, migration 004, finish use case, contracts, trip detail page
+**Depends on**: T43
+**Requirement**: TRIP-08, TRIP-09, TRIP-13
+**Done when**: a trip that stood still for a minute reports that minute, and the moving average reflects it; the note receives only pre-formatted values and never a coordinate; a note quoting an unmeasured figure is discarded rather than corrected; a trip finishes normally with no key, a failing call or a rejected note; the deterministic summary is never replaced.
+**Tests**: segment/idle units, narrative fact-building and the invented-number guard, integration covering storage, payload contents, discard, model outage and the newly visible stopped minutes, plus detail-page rendering
+**Gate**: Quick Web plus strict check/build and the full API suite against PostGIS
+
+**Evidence**: the real 12 km trip of 2026-08-26 was 24% stationary and reported "nenhuma parada detectada", because the stop detector's three-minute floor never matches city traffic — the longest wait that day was 75 s. Running the new code over those 877 production points yields 7,8 min stopped and a 29,8 km/h moving average, matching an independent analysis of the same track. Two existing suites asserted the old stopped time; those expectations encoded the defect and were corrected.
+
 ## Phase Execution Map
 
 ```text

@@ -81,6 +81,24 @@ O destino é informado como nome de lugar ou endereço, sem latitude/longitude m
 - Velocidade média: distância dividida pelo tempo em movimento. A máxima usa velocidade GPS válida ou, quando ausente, a maior velocidade derivada válida.
 - Resumo: texto determinístico `deterministic-v1` gerado apenas com fatos calculados e disponíveis.
 
+### Nota gerada por IA
+
+Ao finalizar, o app pode gravar uma nota curta ao lado do resumo determinístico — nunca no lugar dele. Ela é opcional: sem chave de provedor a nota simplesmente não existe e todo o resto funciona igual. Dois provedores são suportados, `DEEPSEEK_API_KEY` (com `DEEPSEEK_MODEL`, padrão `deepseek-v4-pro`) e `ANTHROPIC_API_KEY`; o DeepSeek tem precedência quando ambos estão definidos.
+
+O modelo **não recebe coordenadas nem números crus**, só os valores já formatados pelo servidor (`12,04 km`, `8 min`, `24%`). Ele recombina essas strings em prosa. Depois, `narrativeQuotesOnlyKnownFacts` extrai todo número do texto gerado e confere se cada um estava na entrada; se não estava, a nota é **descartada**, nunca corrigida. Há uma segunda tentativa e então desiste.
+
+A geração acontece **depois** da viagem estar salva e nunca é aguardada: finalizar não pode depender de um serviço de terceiro estar de pé ou rápido. Se falhar, o campo fica nulo.
+
+Os modelos DeepSeek v4 raciocinam antes de responder e cobram esse raciocínio como tokens de saída, então um orçamento dimensionado para uma nota de 45 palavras volta **vazio** — o teto de 2000 tokens existe por isso, não por generosidade.
+
+### Combustível
+
+Nenhum sensor mede consumo, então o valor é **estimado** e o texto diz isso. A conta usa a trilha registrada e as constantes que só o motorista sabe, gravadas em `/vehicle-profile`: km/L na cidade, km/L na estrada, litros/hora parado e preço do litro.
+
+Cada trecho entre dois pontos aceitos é cobrado pelo seu próprio regime, porque uma média da viagem esconderia justamente a diferença que torna o número útil: até `1,5 m/s` o trecho queima combustível sem percorrer distância e entra como marcha lenta; de `16,667 m/s` (60 km/h) para cima usa o consumo de estrada; entre os dois, o de cidade.
+
+O resultado é congelado na viagem ao finalizar, preço incluído — corrigir o preço da bomba amanhã não reescreve o que as viagens do mês passado custaram. Viagem finalizada antes de existir perfil fica sem estimativa, o que é diferente de uma viagem que não gastou nada.
+
 Cada ponto leva um `clientPointId`. Reenvios idênticos são idempotentes; payload divergente ou ordem inválida produz conflito sem alterar a trilha. A finalização também é idempotente e recalcula/persiste métricas, paradas e resumo em transação.
 
 ## API
@@ -93,6 +111,12 @@ Base direta: `http://localhost:3000/api/v1`. Pelo frontend: `http://localhost:43
 | `GET`  | `/trips/active`              | snapshot ativo ou `204`                               |
 | `POST` | `/trips/:id/locations`       | ingere lote ordenado e idempotente, máximo 100 pontos |
 | `POST` | `/trips/:id/finish`          | finaliza e retorna o detalhe persistido               |
+| `POST` | `/trips/:id/cancel`          | descarta a viagem ativa e seus pontos, devolve `204`  |
+| `POST` | `/auth/register`             | cria a conta e devolve token e dados                  |
+| `POST` | `/auth/login`                | autentica e devolve token e dados                     |
+| `GET`  | `/auth/me`                   | conta do token apresentado                            |
+| `GET`  | `/vehicle-profile`           | consumo e preço configurados, ou `204`                |
+| `PUT`  | `/vehicle-profile`           | grava consumo e preço do combustível                  |
 | `GET`  | `/trips?limit=20&cursor=...` | histórico finalizado, mais recente primeiro           |
 | `GET`  | `/trips/:id`                 | detalhe com pontos, métricas, paradas e resumo        |
 
@@ -138,7 +162,10 @@ Ele cobre início, captura e persistência de pontos, viagem ativa, finalizaçã
 - Fastify aplica Helmet, CORS configurável, limite padrão de 60 requisições por minuto por IP e lote máximo de 100 pontos.
 - Logs JSON incluem `requestId`, evento e motivo de rejeição, mas redigem authorization, cookies e URL do banco; coordenadas completas não entram no log normal.
 - A fila IndexedDB é durável no dispositivo, porém o MVP não implementa exclusão, expiração nem criptografia própria. Defina uma política de dados antes de produção.
-- O usuário demo não é uma fronteira de segurança. Autenticação/autorização reais são obrigatórias antes de expor o serviço publicamente.
+- Cada conta só enxerga os próprios dados. Toda rota de viagem e de veículo exige `Authorization: Bearer <token>`; operações por `tripId` conferem o dono e respondem `404` para viagem alheia, nunca `403`, porque um `403` confirmaria que o id existe.
+- Senhas usam `scrypt` do próprio Node, com os parâmetros de custo gravados dentro do hash para poderem ser elevados sem invalidar as senhas existentes. `JWT_SECRET` assina as sessões: trocá-lo desconecta todo mundo, que é justamente a alavanca de emergência.
+- Entrar e registrar têm limite próprio (`AUTH_RATE_LIMIT_MAX`, padrão 10/min), porque o limite global controla tráfego, não tentativa de adivinhação. Senha errada e e-mail inexistente devolvem a mesma resposta, e o endereço inexistente ainda paga o custo de uma verificação para não ser mensuravelmente mais rápido.
+- Ainda não há recuperação de senha: não existe servidor de e-mail no projeto.
 - Tiles OpenStreetMap e Waze são dependências externas. Falha de tiles não interrompe captura/métricas, e abrir o Waze não muda o estado da viagem.
 
 ## Android com Capacitor
@@ -153,9 +180,50 @@ npm run cap:open -w @trip/web
 
 Não instale o Capacitor globalmente. Em dispositivo/emulador, defina `VITE_API_URL` para um endpoint HTTPS alcançável antes do build; `localhost` no Android aponta para o próprio aparelho.
 
-O Android atual declara apenas `ACCESS_COARSE_LOCATION` e `ACCESS_FINE_LOCATION`. A captura é em primeiro plano e não continua de forma confiável com tela bloqueada ou app em background.
+#### Gerar o APK sem instalar o SDK
 
-Background real é uma etapa futura, não simulada neste MVP. Ela exige selecionar e auditar um provider/plugin nativo, implementar foreground service e notificação persistente, solicitar `ACCESS_BACKGROUND_LOCATION` com consentimento e disclosure claros, tratar reinício/bateria/fabricantes, manter a fila idempotente, realizar testes em aparelhos e revisar políticas de privacidade e da Play Store.
+`infra/android/` traz o toolchain em container — JDK 17 da Temurin, Node 20 e o Android SDK vindo de `dl.google.com` — para que o APK saia com Docker como único pré-requisito, igual ao resto do projeto:
+
+```bash
+./infra/android/build-apk.sh
+```
+
+O script constrói a imagem, roda `npm run build`, `cap sync` e `assembleDebug` dentro dela, e copia o resultado para `artifacts/diario-de-estrada-<versionName>-debug.apk`, imprimindo o SHA-256 e a API compilada. O nome vem do `versionName` em `apps/web/android/app/build.gradle`, então suba a versão antes de gerar um APK novo.
+
+A primeira execução baixa alguns GB; as seguintes reaproveitam a imagem e o volume `diario-de-estrada-gradle`. O container roda com o UID do host, então nada volta pertencendo ao root. `API_URL` troca o endpoint compilado e precisa ser HTTPS — o plugin nativo de upload recusa qualquer outra coisa:
+
+```bash
+API_URL=https://seu-dominio/api/v1 ./infra/android/build-apk.sh
+```
+
+No Android a captura continua com o Waze em primeiro plano: `@capgo/background-geolocation` mantém um foreground service com notificação persistente, e o plugin nativo `NativeBackgroundUpload` enfileira cada ponto em `SharedPreferences` e envia por HTTPS sem depender da WebView, que o sistema congela quando o app sai da tela. Enquanto o envio é nativo, o JavaScript não enfileira nem envia ponto algum: dois remetentes para o mesmo `clientPointId` fazem a API rejeitar os dois lados como divergentes ou fora de ordem.
+
+O app declara `ACCESS_COARSE_LOCATION` e `ACCESS_FINE_LOCATION`; o plugin acrescenta `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` e `POST_NOTIFICATIONS` na fusão do manifesto. `ACCESS_BACKGROUND_LOCATION` não é declarada de propósito: o foreground service é iniciado com o app visível, o que dispensa essa permissão e o processo de revisão que ela exige na Play Store.
+
+A detecção de chegada e a finalização automática ainda rodam em JavaScript, então acontecem quando você volta ao app — não com o Waze ainda na frente. O trajeto não se perde nesse intervalo, porque os pontos já subiram pelo serviço nativo. Continuam pendentes: gerenciadores de bateria agressivos de alguns fabricantes, retomada após reinício do aparelho e testes em uma matriz real de aparelhos.
+
+### Conferir a captura em segundo plano
+
+A captura nativa não pode ser observada de dentro do aparelho sem trazê-lo de volta ao primeiro plano, que é exatamente a condição sob teste. O monitor consulta a API pelo lado de fora e mostra se pontos aceitos continuam chegando:
+
+```bash
+npm run watch:trip
+```
+
+Ele acompanha `GET /trips/active` a cada 15 s e imprime contagem de pontos, distância e a idade do último ponto. `API_URL` troca o servidor, `INTERVAL_MS` o intervalo e `STALL_MS` o silêncio que dispara o alerta:
+
+```bash
+API_URL=http://localhost:3000/api/v1 INTERVAL_MS=10000 npm run watch:trip
+```
+
+O roteiro que dá uma resposta confiável:
+
+1. Rode o monitor em outra máquina, ou em um terminal que não seja o aparelho.
+2. Inicie a viagem no app e deixe o Waze abrir.
+3. **Bloqueie a tela e não volte ao app** até chegar.
+4. Acompanhe as linhas: `✓ pontos subindo` com a tela bloqueada é a prova de que o serviço nativo está enviando. `✗ a captura parou de enviar` indica que o foreground service foi morto — em geral o gerenciador de bateria do fabricante.
+
+`Ctrl+C` encerra e resume quantos pontos chegaram durante a observação.
 
 ## Deploy em VPS com HTTPS
 
@@ -186,7 +254,8 @@ O DNS de `APP_DOMAIN` deve apontar para a VPS e a porta 443 deve estar liberada.
 ## Limitações conhecidas
 
 - Rastreamento web somente em primeiro plano; mantenha a tela ativa.
-- Sem autenticação real, exclusão de conta/viagens, retenção automática ou publicação na Play Store.
+- Uma viagem em andamento pode ser cancelada, o que apaga a viagem e seus pontos; viagens já finalizadas não têm exclusão, e não há exclusão de conta, retenção automática nem publicação na Play Store.
 - Sem navegação própria, geocodificação, POIs automáticos ou rota importada do Waze.
-- Sem IA externa: o resumo é factual e determinístico.
+- A nota de IA sai do seu servidor para o provedor configurado, em agregados sem coordenada. Sem chave, nenhum dado deixa o servidor.
+- O resumo factual é determinístico e continua sendo a fonte de verdade. Ao lado dele pode aparecer uma nota escrita por IA — opcional, identificada como gerada, e verificada.
 - Build Android nativo requer JDK/SDK locais; o gate reproduzível do repositório cobre build web e `cap sync`.

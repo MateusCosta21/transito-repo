@@ -38,6 +38,12 @@ services:
       dockerfile: apps/api/Dockerfile
     restart: unless-stopped
     environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env.production}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-v4-pro}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SESSION_TTL: ${SESSION_TTL:-30d}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
       NODE_ENV: production
       API_HOST: 0.0.0.0
       API_PORT: 3000

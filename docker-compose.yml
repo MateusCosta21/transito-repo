@@ -40,6 +40,12 @@ services:
       API_PORT: 3000
       API_CORS_ORIGIN: ${API_CORS_ORIGIN:-http://localhost:4310}
       DATABASE_URL: postgresql://${POSTGRES_USER:-trip_app}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-trip_journal}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-v4-pro}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SESSION_TTL: ${SESSION_TTL:-30d}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
     ports:
       - '${API_PORT:-3000}:3000'
     depends_on:
