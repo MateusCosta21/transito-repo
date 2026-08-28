@@ -23,20 +23,28 @@
 
 @layer tokens {
   :root {
-    --sand-50: oklch(97% 0.018 81);
-    --sand-100: oklch(93% 0.035 78);
-    --sand-300: oklch(80% 0.055 73);
-    --asphalt-700: oklch(35% 0.018 65);
-    --asphalt-900: oklch(20% 0.014 63);
-    --signal-500: oklch(67% 0.18 47);
-    --signal-700: oklch(49% 0.15 43);
-    --success-600: oklch(48% 0.1 151);
-    --surface: var(--sand-50);
-    --surface-raised: oklch(99% 0.012 81);
-    --text: var(--asphalt-900);
-    --text-muted: var(--asphalt-700);
+    /* Dusk over asphalt: blue carries the identity, and a single warm signal — the amber
+       of an indicator lamp — marks the one action that matters on each screen. */
+    --haze-50: oklch(97.5% 0.008 245);
+    --haze-100: oklch(93.5% 0.018 246);
+    --haze-300: oklch(79% 0.038 248);
+    --ink-700: oklch(43% 0.045 253);
+    --ink-900: oklch(23% 0.05 255);
+    --ink-950: oklch(16% 0.042 257);
+    --signal-500: oklch(78% 0.145 70);
+    --signal-700: oklch(52% 0.12 57);
+    /* Actions are blue like everything else; weight and contrast carry the hierarchy
+       instead of a second hue shouting for attention. */
+    --action: oklch(46% 0.155 258);
+    --action-ink: oklch(97% 0.012 245);
+    --success-600: oklch(50% 0.1 168);
+    --danger-600: oklch(52% 0.185 25);
+    --surface: var(--haze-50);
+    --surface-raised: oklch(99.5% 0.005 245);
+    --text: var(--ink-900);
+    --text-muted: var(--ink-700);
     --accent: var(--signal-700);
-    --focus: oklch(53% 0.17 47);
+    --focus: oklch(58% 0.16 255);
     --font-display: 'Fraunces', Georgia, serif;
     --font-body: 'Instrument Sans', 'Trebuchet MS', sans-serif;
     --space-xs: 0.25rem;
@@ -48,14 +56,17 @@
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
   :root[data-theme='dark'] {
-    --surface: oklch(20% 0.014 63);
-    --surface-raised: oklch(24% 0.018 63);
-    --text: oklch(93% 0.03 78);
-    --text-muted: oklch(76% 0.035 73);
-    --sand-100: oklch(27% 0.025 66);
-    --sand-300: oklch(42% 0.035 68);
-    --accent: oklch(75% 0.16 53);
-    --focus: oklch(80% 0.15 55);
+    --surface: oklch(19% 0.038 256);
+    --surface-raised: oklch(23.5% 0.042 255);
+    --text: oklch(94% 0.014 242);
+    --text-muted: oklch(76% 0.03 246);
+    --haze-100: oklch(26.5% 0.042 253);
+    --haze-300: oklch(41% 0.05 252);
+    --accent: oklch(82% 0.135 72);
+    --action: oklch(62% 0.15 256);
+    --action-ink: oklch(16% 0.042 257);
+    --focus: oklch(76% 0.13 255);
+    --danger-600: oklch(72% 0.165 24);
   }
 }
 
@@ -126,7 +137,7 @@
     max-width: 76rem;
     min-height: 4rem;
     margin: 0 auto;
-    border-bottom: 1px solid var(--sand-300);
+    border-bottom: 1px solid var(--haze-300);
   }
   .wordmark {
     display: inline-flex;
@@ -203,7 +214,7 @@
     position: absolute;
     right: 2rem;
     left: 2rem;
-    border-top: 2px dashed var(--sand-300);
+    border-top: 2px dashed var(--haze-300);
     content: '';
   }
   .route-line span {
@@ -212,7 +223,7 @@
     width: 2rem;
     height: 2rem;
     place-items: center;
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--haze-300);
     border-radius: 50%;
     background: var(--surface);
   }
@@ -223,8 +234,8 @@
     width: min(100%, 26rem);
     min-height: 3.5rem;
     padding: var(--space-md) var(--space-lg);
-    background: var(--signal-500);
-    color: var(--asphalt-900);
+    background: var(--action);
+    color: var(--action-ink);
     font-weight: 700;
     text-decoration: none;
     transition:
@@ -240,7 +251,7 @@
     gap: var(--space-sm);
     max-width: 36rem;
     padding-top: var(--space-lg);
-    border-top: 1px solid var(--sand-300);
+    border-top: 1px solid var(--haze-300);
   }
   .last-trip p:last-child {
     max-width: 48ch;
@@ -268,13 +279,38 @@
     min-height: 3.25rem;
     padding: 0.75rem 0;
     border: 0;
-    border-bottom: 2px solid var(--sand-300);
+    border-bottom: 2px solid var(--haze-300);
     border-radius: 0;
     background: transparent;
     color: var(--text);
   }
   .destination-form input:focus {
     border-color: var(--accent);
+  }
+  .destination-suggestions {
+    display: grid;
+    margin: calc(var(--space-lg) * -0.6) 0 0;
+    padding: 0;
+    border: 1px solid var(--haze-300);
+    background: var(--surface-raised);
+    list-style: none;
+  }
+  .destination-suggestions li + li {
+    border-top: 1px solid var(--haze-300);
+  }
+  .destination-suggestions button {
+    width: 100%;
+    min-height: 3rem;
+    padding: var(--space-md);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 0.9375rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .destination-suggestions button:hover {
+    background: var(--haze-100);
   }
   .coordinate-fields {
     display: grid;
@@ -288,15 +324,15 @@
     font-size: 0.875rem;
   }
   .error-message {
-    color: oklch(43% 0.16 28);
+    color: var(--danger-600);
     font-weight: 700;
   }
   .primary-button {
     min-height: 3.5rem;
     padding: var(--space-md) var(--space-lg);
     border: 0;
-    background: var(--signal-500);
-    color: var(--asphalt-900);
+    background: var(--action);
+    color: var(--action-ink);
     font-weight: 750;
     cursor: pointer;
   }
@@ -310,13 +346,13 @@
   .live-readout {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-top: 1px solid var(--sand-300);
+    border-top: 1px solid var(--haze-300);
   }
   .live-readout div {
     display: grid;
     gap: var(--space-xs);
     padding: var(--space-md) 0;
-    border-bottom: 1px solid var(--sand-300);
+    border-bottom: 1px solid var(--haze-300);
   }
   .live-readout span {
     color: var(--text-muted);
@@ -332,7 +368,7 @@
   }
   .trip-map {
     min-height: 18rem;
-    background: var(--sand-100);
+    background: var(--haze-100);
   }
   .trip-map .leaflet-container {
     width: 100%;
@@ -349,7 +385,7 @@
   }
   .notice {
     padding: var(--space-md);
-    background: var(--sand-100);
+    background: var(--haze-100);
     color: var(--text-muted);
   }
   .finish-button {
@@ -367,6 +403,238 @@
   .active-actions .finish-button {
     width: 100%;
   }
+  .vehicle-form {
+    display: grid;
+    gap: var(--space-md);
+    max-width: 24rem;
+  }
+  .vehicle-form label {
+    display: grid;
+    gap: var(--space-xs);
+  }
+  .fuel-estimate {
+    display: grid;
+    gap: var(--space-sm);
+    max-width: 48rem;
+    padding: var(--space-xl) 0;
+    border-block: 1px solid var(--haze-300);
+  }
+  .fuel-headline {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-md);
+  }
+  .fuel-headline strong {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1;
+  }
+  .fuel-headline span {
+    color: var(--text-muted);
+  }
+  .trip-narrative {
+    display: grid;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
+    padding-left: var(--space-md);
+    border-left: 2px solid var(--accent);
+  }
+  .trip-narrative > p:first-child {
+    font-style: italic;
+  }
+  /* The way in is the one dark screen: dusk in the car before the trip starts. It keeps
+     its own composition because it renders outside the app shell, with no masthead or
+     navigation to sit inside. */
+  .auth-page {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: var(--space-2xl);
+    min-height: 100dvh;
+    padding: calc(env(safe-area-inset-top) + 2rem) max(1.25rem, env(safe-area-inset-right))
+      calc(env(safe-area-inset-bottom) + 2.5rem) max(1.25rem, env(safe-area-inset-left));
+    background:
+      radial-gradient(120% 80% at 15% 0%, oklch(26% 0.06 258) 0%, transparent 60%), var(--ink-950);
+    color: var(--haze-50);
+  }
+  .auth-panel {
+    display: grid;
+    align-content: center;
+    gap: var(--space-xl);
+    width: min(100%, 27rem);
+    margin-inline: auto;
+    padding-bottom: var(--space-2xl);
+    animation: page-enter 560ms var(--ease-out) both;
+  }
+  .auth-wordmark {
+    display: inline-flex;
+    justify-self: center;
+    width: min(100%, 27rem);
+    align-items: center;
+    gap: var(--space-sm);
+    color: oklch(78% 0.04 248);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .auth-page .wordmark-mark {
+    width: 1.5rem;
+    height: 1.5rem;
+    background: var(--signal-500);
+    color: var(--ink-950);
+    font-family: var(--font-body);
+    font-size: 0.625rem;
+    letter-spacing: 0.04em;
+  }
+  .auth-heading {
+    display: grid;
+    gap: var(--space-md);
+  }
+  .auth-heading h1 {
+    max-width: none;
+    font-size: clamp(2.5rem, 11vw, 3.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+  }
+  .auth-heading p {
+    max-width: 32ch;
+    color: oklch(76% 0.035 248);
+  }
+  .auth-route {
+    display: flex;
+    position: relative;
+    align-items: center;
+    justify-content: space-between;
+    height: 0.5rem;
+  }
+  .auth-route::before {
+    position: absolute;
+    right: 0.75rem;
+    left: 0.75rem;
+    border-top: 1px dashed oklch(45% 0.05 252);
+    content: '';
+  }
+  .auth-route span {
+    z-index: 1;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: oklch(58% 0.06 252);
+  }
+  .auth-route span:last-child {
+    background: var(--signal-500);
+  }
+  .auth-form {
+    display: grid;
+    gap: var(--space-lg);
+  }
+  .auth-form label {
+    display: grid;
+    gap: var(--space-xs);
+    color: oklch(74% 0.035 248);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .auth-form input {
+    min-height: 3rem;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid oklch(42% 0.05 252);
+    border-radius: 0;
+    background: transparent;
+    color: var(--haze-50);
+    font-size: 1.0625rem;
+    letter-spacing: normal;
+    text-transform: none;
+    transition: border-color 160ms var(--ease-out);
+  }
+  .auth-form input::placeholder {
+    color: oklch(50% 0.04 250);
+  }
+  .auth-form input:focus {
+    border-color: var(--action);
+    outline: none;
+  }
+  .auth-form input:focus-visible {
+    outline: none;
+  }
+  .auth-hint {
+    margin-top: calc(var(--space-lg) * -0.6);
+    color: oklch(68% 0.035 248);
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+  .auth-error {
+    padding-left: var(--space-md);
+    border-left: 2px solid var(--signal-500);
+    color: oklch(86% 0.05 60);
+    font-size: 0.875rem;
+  }
+  .auth-submit {
+    min-height: 3rem;
+    margin-top: var(--space-xs);
+    border: 0;
+    background: var(--action);
+    color: var(--action-ink);
+    font-weight: 750;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition:
+      transform 140ms var(--ease-out),
+      opacity 140ms var(--ease-out);
+  }
+  .auth-submit:active {
+    transform: translateY(1px);
+  }
+  .auth-submit:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
+  .auth-switch {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: oklch(78% 0.04 248);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    cursor: pointer;
+  }
+  .auth-page :focus-visible {
+    outline: 2px solid var(--signal-500);
+    outline-offset: 3px;
+  }
+  .cancel-button {
+    justify-self: center;
+    min-height: 44px;
+    padding: var(--space-sm) var(--space-md);
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+  }
+  .cancel-confirm {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    border: 1px solid var(--danger-600);
+  }
+  .cancel-confirm p {
+    color: var(--text);
+  }
+  .danger-button {
+    min-height: 3rem;
+    border: 1px solid var(--danger-600);
+    background: var(--danger-600);
+    color: var(--surface);
+    font-weight: 750;
+    cursor: pointer;
+  }
   .trip-list {
     display: grid;
     gap: 0;
@@ -375,7 +643,7 @@
     display: grid;
     gap: var(--space-lg);
     padding: var(--space-xl) 0;
-    border-top: 1px solid var(--sand-300);
+    border-top: 1px solid var(--haze-300);
     animation: page-enter 480ms var(--ease-out) both;
     animation-delay: calc(var(--i) * 45ms);
   }
@@ -419,7 +687,7 @@
     gap: var(--space-md);
     max-width: 38rem;
     padding-top: var(--space-xl);
-    border-top: 1px solid var(--sand-300);
+    border-top: 1px solid var(--haze-300);
   }
   .empty-state > p:not(.eyebrow) {
     color: var(--text-muted);
@@ -439,7 +707,7 @@
     gap: var(--space-md);
     max-width: 48rem;
     padding: var(--space-xl) 0;
-    border-block: 1px solid var(--sand-300);
+    border-block: 1px solid var(--haze-300);
   }
   .trip-summary > p:last-child {
     color: var(--text-muted);
@@ -494,7 +762,7 @@
     align-content: start;
     gap: var(--space-xs);
     padding: 0 0 var(--space-lg) var(--space-lg);
-    border-left: 1px solid var(--sand-300);
+    border-left: 1px solid var(--haze-300);
   }
   .trip-timeline div::before {
     position: absolute;
@@ -527,7 +795,7 @@
     grid-template-columns: 2rem 1fr;
     align-items: center;
     min-height: 4.5rem;
-    border-top: 1px solid var(--sand-300);
+    border-top: 1px solid var(--haze-300);
     cursor: pointer;
   }
   .theme-options input {
@@ -547,7 +815,7 @@
     gap: var(--space-md);
     max-width: 48rem;
     padding-top: var(--space-xl);
-    border-top: 1px solid var(--sand-300);
+    border-top: 1px solid var(--haze-300);
   }
   .settings-section dl {
     display: grid;
@@ -573,7 +841,7 @@
     grid-template-columns: repeat(3, 1fr);
     padding: var(--space-sm) max(0.75rem, env(safe-area-inset-right))
       max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
-    border-top: 1px solid var(--sand-300);
+    border-top: 1px solid var(--haze-300);
     background: var(--surface-raised);
   }
   .nav-link {
@@ -649,7 +917,7 @@
       max-width: 76rem;
       margin: 0 auto;
       padding: 0;
-      border-top: 1px solid var(--sand-300);
+      border-top: 1px solid var(--haze-300);
       background: transparent;
     }
     .nav-link {
