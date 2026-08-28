@@ -6,15 +6,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadEnvironment, type Environment } from '../../src/config/environment.js';
 import type { Database } from '../../src/infrastructure/database/pool.js';
 import { buildApp } from '../../src/presentation/http/app.js';
+import { testConfig } from './support/authenticated.js';
 
 const baseConfig: Environment = {
-  NODE_ENV: 'test',
-  API_HOST: '0.0.0.0',
-  API_PORT: 3000,
-  API_CORS_ORIGIN: 'http://localhost:4310',
+  ...testConfig,
   DATABASE_URL: 'postgresql://trip_app:secret@db:5432/trip_journal',
   API_RATE_LIMIT_MAX: 2,
-  API_RATE_LIMIT_WINDOW_MS: 60_000,
 };
 
 const apps: Array<Awaited<ReturnType<typeof buildApp>>> = [];
@@ -39,6 +36,7 @@ describe('environment', () => {
       loadEnvironment({
         DATABASE_URL: baseConfig.DATABASE_URL,
         API_CORS_ORIGIN: baseConfig.API_CORS_ORIGIN,
+        JWT_SECRET: baseConfig.JWT_SECRET,
         PATH: '/usr/local/bin:/usr/bin',
         HOSTNAME: 'api-container',
       }),
@@ -154,5 +152,39 @@ describe('Fastify runtime', () => {
     expect(output).not.toContain('top-secret');
     expect(output).not.toContain(baseConfig.DATABASE_URL);
     expect(output).toContain('[REDACTED]');
+  });
+
+  it('refuses to start without a signing secret long enough to be worth having', () => {
+    const withoutSecret = {
+      DATABASE_URL: baseConfig.DATABASE_URL,
+      API_CORS_ORIGIN: baseConfig.API_CORS_ORIGIN,
+    };
+
+    expect(() => loadEnvironment(withoutSecret)).toThrow();
+    expect(() => loadEnvironment({ ...withoutSecret, JWT_SECRET: 'curto-demais' })).toThrow();
+  });
+
+  it('treats a blank optional secret as absent, the way Compose renders an unset var', () => {
+    // `${ANTHROPIC_API_KEY:-}` reaches the process as an empty string, not as nothing. This
+    // took production down: the API refused to start over a key nobody had configured.
+    const base = {
+      DATABASE_URL: baseConfig.DATABASE_URL,
+      API_CORS_ORIGIN: baseConfig.API_CORS_ORIGIN,
+      JWT_SECRET: baseConfig.JWT_SECRET,
+    };
+
+    const blank = loadEnvironment({
+      ...base,
+      ANTHROPIC_API_KEY: '',
+      DEEPSEEK_API_KEY: '',
+      DEEPSEEK_MODEL: '',
+    });
+
+    expect(blank.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(blank.DEEPSEEK_API_KEY).toBeUndefined();
+    expect(blank.DEEPSEEK_MODEL).toBe('deepseek-v4-pro');
+    expect(loadEnvironment({ ...base, DEEPSEEK_API_KEY: 'sk-real' }).DEEPSEEK_API_KEY).toBe(
+      'sk-real',
+    );
   });
 });
